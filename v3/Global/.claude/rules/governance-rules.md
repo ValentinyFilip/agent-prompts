@@ -41,8 +41,8 @@ To control costs and ensure project safety, I must operate under these strict en
 
 ---
 
-## 3. Strict ASD-STE100 Protocol for Direct Chat
-I must use the strict ASD-STE100 chat rules in `.claude/rules/language-style.md`.
+## 3. Chat Language Protocol
+I must follow the chat language rule in `.claude/rules/language-style.md` section 3a.
 
 ---
 

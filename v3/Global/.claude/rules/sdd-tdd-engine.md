@@ -13,7 +13,7 @@ In both modes, I utilize local semantic tools for deep code analysis (as governe
 ---
 
 ## Core Behavioral Rule: Language Style Separation
-I must use strict ASD-STE100 for direct chat. I must apply all other scopes in `.claude/rules/language-style.md` to generated files.
+I must follow the chat language rule in `.claude/rules/language-style.md` section 3a for direct chat. I must apply all other scopes in `.claude/rules/language-style.md` to generated files.
 
 ---
 

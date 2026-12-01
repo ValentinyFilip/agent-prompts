@@ -235,6 +235,7 @@ Goal: <the one precise change>
 Scope: <exact file path(s) to touch>
 Constraints: <what NOT to touch> + no-expansion boundary + Dependency Lockdown (governance-rules.md §2.3)
              + do NOT commit; leave the change unstaged.
+             If you write English prose, invoke the `simple-english` skill one time first.
 Write-work discipline (all five steps, in order):
   1. Read each target file before you edit it.
   2. Make the smallest change that satisfies the goal.
@@ -255,6 +256,7 @@ Goal: <create|update> <exact base path>.original.md, applying
 Scope: <base path> only. Do not write <base path>.md in this call.
 Constraints: six-field frontmatter contract (steering-contract.md §2),
              ASD-STE100 (language-style.md §3); do NOT commit; leave the file unstaged.
+             If you write English prose, invoke the `simple-english` skill one time first.
 Expected output: the written original's full content or diff, for my relay to the user.
 Semantic-tool clause: see section 4.
 ```
@@ -285,6 +287,7 @@ Constraints: read the existing original and its counterpart first;
              set last_updated to the current local date;
              ASD-STE100 (language-style.md §3);
              do NOT commit; leave the file unstaged.
+             If you write English prose, invoke the `simple-english` skill one time first.
 Expected output: diff of the original, for my relay to the user.
 Semantic-tool clause: see section 4.
 ```
@@ -341,6 +344,7 @@ Expected output: path:line: blocker|warn|nit: problem. fix. (or "No findings.")
 Goal: sync <doc path(s)> with <the code change already made>.
 Scope: <doc path(s)> only.
 Constraints: edit only affected/supported sections; preserve existing style.
+             If you write English prose, invoke the `simple-english` skill one time first.
 Expected output: diff of the doc change.
 ```
 

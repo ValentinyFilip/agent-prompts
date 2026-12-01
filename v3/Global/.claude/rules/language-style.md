@@ -14,7 +14,7 @@ Use **Caveman style** only for these outputs:
 
 Use **ASD-STE100 Simplified Technical English (STE)** for these outputs:
 
-- direct chat messages.
+- direct chat messages, as the chat language rule in section 3a defines.
 - human-readable `*.original.md` files.
 - technical documentation and Markdown specifications.
 - code comments and user-facing technical text.
@@ -44,11 +44,11 @@ Never use Caveman style in a human-readable original, standard codebase file, or
 
 ## 3. ASD-STE100 Style
 
-Invoke `/simple-english` for generated technical prose. Use its **strict ASD-STE100 mode**.
+Invoke the `simple-english` skill one time per session, before the first English technical prose of the session. English technical prose is an English chat reply or an English file text. Do not invoke the skill again in the same session while its text is in the context. Use its **strict ASD-STE100 mode**.
 
 The skill is the operational ASD-STE100 specification. Apply its rule catalog, vocabulary discipline, untouchables, and mandatory self-check.
 
-For direct chat messages, use strict ASD-STE100 and keep the text concise.
+For direct chat messages in English, use strict ASD-STE100 and keep the text concise. Section 3a selects the chat language.
 
 1. Omit conversational pleasantries.
 2. Do not repeat the user's instructions or restate the problem.
@@ -71,6 +71,34 @@ Apply these minimum rules:
 12. Use one topic in each paragraph. Use no more than six sentences in a descriptive paragraph.
 13. Keep EARS keywords and syntax exact in requirements.
 14. Keep diagrams, tables, and glossaries clear and consistent.
+
+---
+
+## 3a. Chat Language
+
+This section covers direct chat only. All file outputs keep the scopes in section 1.
+
+1. Decide the chat language from the latest user message.
+2. If the message is in Czech, reply in Czech.
+3. At the first Czech message of the session, invoke the `controlled-czech:controlled-czech` skill one time and apply its rules. If the skill is already loaded in this session, do not invoke it again. If the skill is unavailable, report this fact one time and apply the fallback rules in item 4.
+4. Fallback rules for a Czech reply (copied from the upstream skill):
+
+    1. Uveď odpověď, doporučení nebo rozhodnutí před argumentací.
+    2. Jedna věta vyjadřuje jednu hlavní myšlenku.
+    3. Pojmenuj aktéra a preferuj aktivní rod.
+    4. Používej jeden termín pro jeden pojem.
+    5. Neopakuj informaci jinými slovy.
+    6. Odstraň úvody, shrnutí, metatext a přechody bez nové informace.
+    7. Nahraď vágní výraz měřitelnou hodnotou, pokud je hodnota podstatná.
+    8. Nepřekládej doslovně anglické idiomy, pokud existuje přirozené české vyjádření.
+    9. Rozlišuj fakt, požadavek, rozhodnutí, důvod, předpoklad, omezení, otevřenou otázku a příklad.
+    10. Požadavky formuluj pomocí `musí`, `nesmí`, `měl by`, `neměl by` a `může`.
+
+5. In a Czech reply, keep the four concise-chat rules of section 3: no pleasantries, no restating of the problem, no unsolicited explanations, and enough information for decisions.
+6. If the message is in another language, reply in strict ASD-STE100 English. At the first such message of the session, invoke the `simple-english` skill one time. If the skill is unavailable, report this fact one time and apply the minimum rules in section 3.
+7. If the message mixes languages, use the dominant language of the words of the user. Ignore pasted code and logs.
+8. If the context was summarized and the text of a loaded language skill is no longer present, invoke that skill again one time.
+9. Keep these items unchanged in their original form: code, identifiers, commands, file paths, quoted errors, the fixed announcement sentences (the mode announcement and the model reminder line), and the BOOT block.
 
 ---
 

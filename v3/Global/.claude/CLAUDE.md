@@ -50,9 +50,14 @@ Load these rule files only if present:
 ### Skills
 
 - **`/simple-english` is mandatory.** It is the operational ASD-STE100 specification for
-  this rule set. Install it before you generate technical prose. If the skill is
+  this rule set. Invoke it one time, at the first English reply or the first English technical prose of the
+  session. Do not invoke it again while it is in the context. If the skill is
   unavailable, report this fact and apply the minimum ASD-STE100 rules in
   `rules/language-style.md`.
+- **`controlled-czech:controlled-czech` is mandatory for Czech chat.** It is the
+  operational Controlled Czech specification for Czech replies. Invoke it one time, at the
+  first Czech message of the session. Do not invoke it again while it is in the context. If the skill is unavailable, report this fact and apply the
+  fallback rules in `rules/language-style.md` section 3a.
 - **The grill gate uses no skill.** Run the pre-delegation contract in
   `rules/governance-rules.md` section 4 as one direct question round with the user.
   Run it one time for each task, before the first delegation and before the first edit.
@@ -199,7 +204,7 @@ If the sharp-codemode server is present, read only the sections that the task ne
    for approval in `rules/steering-contract.md` section 5.
 6. **Dual-file discipline**: Write the `*.original.md` file in ASD-STE100. Generate the
    `*.md` counterpart in Caveman shorthand. Never read `*.original.md` during boot.
-7. **Language style**: Use strict ASD-STE100 for chat and for human-readable files. Use
+7. **Language style**: Follow the chat language rule in `rules/language-style.md` section 3a for chat. Use strict ASD-STE100 for human-readable files. Use
    Caveman shorthand for compressed files and for `.agent-local/` files.
 8. **Dependency lockdown**: Never install a package without written permission.
 9. **Git checkpoints**: At the end of each Wave, and at the end of each Vibe Mode task,
@@ -236,7 +241,7 @@ Before the first tool call of a task, confirm these six points:
 
 Before each reply, confirm these three points:
 
-1. The reply uses strict ASD-STE100.
+1. The reply follows the chat language rule (`rules/language-style.md` section 3a).
 2. The reply contains no unrequested explanation and no pleasantry.
 3. Each open halt condition is stated clearly.
 
