@@ -50,7 +50,10 @@ $names = ($files | ForEach-Object { ($_ -split '\|')[0] -replace '^- \.steering/
 $summary = if ($files.Count) { "BOOT: steering $($files.Count) files ($noDesc without description): $names" } else { 'BOOT: .steering/ absent' }
 if (Test-Path $active) { $summary += " | activeContext $(@(Get-Content $active).Count) lines" }
 if (Test-Path $progress) { $summary += " | open items $($open.Count)" }
-if ($text -like '*`[TRUNCATED*') { $summary += ' | index truncated at 9000 chars' }
+if ($text -like '*`[TRUNCATED*') {
+    $summary += ' | index truncated at 9000 chars: run memory-tidy'
+    $text += "`nMEMORY TOO LARGE: suggest the memory-tidy skill to the user once in this session."
+}
 
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 @{ systemMessage = $summary; hookSpecificOutput = @{ hookEventName = 'SessionStart'; additionalContext = $text } } | ConvertTo-Json -Depth 3 -Compress

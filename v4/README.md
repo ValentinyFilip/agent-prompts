@@ -44,7 +44,7 @@ v4/
     CLAUDE.md                    always loaded, 1.9 KB, no @ imports
     rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
     rules/lang-*.md              path-scoped (paths: frontmatter)
-    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review
+    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, memory-tidy
     agents/reviewer.md           read-only, used by the review skill (context: fork)
     agents/explorer.md           read-only, for broad exploration
     settings.hooks.json          snippet to merge into ~/.claude/settings.json
@@ -85,6 +85,18 @@ Tested on 2026-12-07:
 - CLI v2.1.336: a `!` command fires no hook (no UserPromptSubmit, PreToolUse, or PostToolUse), so the guard does not block your marker.
 - Why not `permissionDecision: "ask"`: in auto mode, Claude Code ran an "ask" call without a prompt, so it gave no protection.
 
+## Local Memory Archive
+
+The SessionStart hook loads `.agent-local/activeContext.md` and `.agent-local/sessionProgress.md` into each session. These files grow: one project had 2,203 lines of progress, 442 of them done items.
+
+Run the `memory-tidy` skill ("tidy the memory") to shrink them. It moves done items and closed work to `.agent-local/archive/<date>/`. It never deletes. The script `memory-tidy/scripts/archive_done.py` moves the `- [x]` items. Claude moves the closed prose sections.
+
+Claude does not load the archive:
+
+- The SessionStart hook reads only the two active files.
+- `.agent-local/` is in `.gitignore`, so the Grep tool skips it.
+- `memory-tidy` removes each pointer to the archive from the active files.
+
 ## Dual-File Mode (Optional)
 
 By default v4 writes one normal Markdown file per steering or spec document. If `.steering/.dual-file` exists, `steering-write` keeps the v3 pair: `<base>.original.md` in ASD-STE100 for humans and `<base>.md` in Caveman shorthand for the agent.
@@ -102,7 +114,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 
 | Hook | Event | Effect |
 |---|---|---|
-| `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items) |
+| `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items). If the text is truncated, it suggests `memory-tidy` |
 | `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
 | `post-edit-build.ps1` | PostToolUse | After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
@@ -169,6 +181,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 ```text
 python Global/.claude/skills/steering-write/scripts/validate_frontmatter.py --all tests/valid
 python Global/.claude/skills/steering-write/scripts/validate_frontmatter.py --all tests/invalid
+python Global/.claude/skills/memory-tidy/scripts/archive_done.py --self-test
 ```
 
 Hook dry-run: run `pwsh -NoProfile -File tests/hooks-dryrun.ps1`. It builds a throwaway project in `%TEMP%`, runs allow and block cases for each hook, removes the project, and exits 0 if all cases pass. Add `-Hooks $HOME/.claude/hooks` to test the installed copies.
