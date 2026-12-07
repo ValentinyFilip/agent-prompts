@@ -16,7 +16,7 @@ if (Test-Path $steering) {
     $mode = if (Test-Path (Join-Path $steering '.dual-file')) { 'dual-file (read *.md only, never *.original.md)' } else { 'single-file' }
     $out.Add("STEERING INDEX ($mode). Select files with the grill skill before you read them.")
     Get-ChildItem $steering -Recurse -Filter *.md | Where-Object { $_.Name -notlike '*.original.md' } | Sort-Object FullName | ForEach-Object {
-        $head = Get-Content $_.FullName -TotalCount 8
+        $head = Get-Content $_.FullName -TotalCount 8 -Encoding UTF8
         $desc = ($head | Where-Object { $_ -like 'description:*' }) -replace '^description:\s*"?|"$', ''
         $applies = ($head | Where-Object { $_ -like 'applies_to:*' }) -replace '^applies_to:\s*"?|"$', ''
         # Cut at the first .steering segment: $root can be an 8.3 short path while FullName is long.
@@ -30,11 +30,11 @@ if (Test-Path $steering) {
 $active = Join-Path $root '.agent-local/activeContext.md'
 if (Test-Path $active) {
     $out.Add('ACTIVE CONTEXT (.agent-local/activeContext.md):')
-    $out.AddRange([string[]](Get-Content $active))
+    $out.AddRange([string[]](Get-Content $active -Encoding UTF8))
 }
 $progress = Join-Path $root '.agent-local/sessionProgress.md'
 if (Test-Path $progress) {
-    $open = @(Get-Content $progress | Where-Object { $_ -match '^\s*- \[ \]' })
+    $open = @(Get-Content $progress -Encoding UTF8 | Where-Object { $_ -match '^\s*- \[ \]' })
     $out.Add("OPEN ITEMS (.agent-local/sessionProgress.md): $($open.Count)")
     if ($open.Count) { $out.AddRange([string[]]$open) }
 }
@@ -42,5 +42,16 @@ if (Test-Path $progress) {
 $text = $out -join "`n"
 # shortcut: hard cut at 9000 chars (context limit is 10000), upgrade to per-section budgets if it bites.
 if ($text.Length -gt 9000) { $text = $text.Substring(0, 9000) + "`n[TRUNCATED: read the files directly]" }
-Write-Output $text
+
+# Short summary for the user (systemMessage). The full text goes to Claude only (additionalContext).
+$files = @($out | Where-Object { $_ -like '- .steering/*' })
+$noDesc = @($files | Where-Object { $_ -match '\|\s*$' }).Count
+$names = ($files | ForEach-Object { ($_ -split '\|')[0] -replace '^- \.steering/|\.md\s*$', '' }) -join ', '
+$summary = if ($files.Count) { "BOOT: steering $($files.Count) files ($noDesc without description): $names" } else { 'BOOT: .steering/ absent' }
+if (Test-Path $active) { $summary += " | activeContext $(@(Get-Content $active).Count) lines" }
+if (Test-Path $progress) { $summary += " | open items $($open.Count)" }
+if ($text -like '*`[TRUNCATED*') { $summary += ' | index truncated at 9000 chars' }
+
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+@{ systemMessage = $summary; hookSpecificOutput = @{ hookEventName = 'SessionStart'; additionalContext = $text } } | ConvertTo-Json -Depth 3 -Compress
 exit 0

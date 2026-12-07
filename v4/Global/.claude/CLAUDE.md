@@ -13,7 +13,7 @@ Do the work yourself. Use subagents only for context isolation: independent revi
 
 ## Hard Rules
 
-- First action of every task: invoke the `grill` skill, then `vibe` or `spec`. A hook blocks file edits until one of them ran.
+- First action of every task: invoke `grill`. It ends with `vibe` or `spec`. A hook blocks file edits until `vibe`, `spec`, `tdd-task`, or `steering-write` ran.
 - Rule of 3: after three failed fixes of the same build error or test failure, stop and ask.
 - Dependency lockdown: never install a package without written user permission. A hook enforces it.
 - `.steering/` and `.specs/` writes: halt for approval first. A hook enforces it.

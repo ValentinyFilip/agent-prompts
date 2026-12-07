@@ -7,6 +7,7 @@ description: Use at the start of every task, before the first edit, plan documen
 
 ## Steps
 
+0. If no language skill ran in this session, invoke one now: `controlled-czech:controlled-czech` if the user writes Czech, otherwise `simple-english`.
 1. Read the steering index that the SessionStart hook printed. If it is not in context, run `~/.claude/hooks/session-start-steering-index.ps1`.
 2. Identify the target sub-project(s) of the request.
 3. Select steering files. Read a file only if one is true:
@@ -16,19 +17,27 @@ description: Use at the start of every task, before the first edit, plan documen
    - No other steering file applies.
 4. If `applies_to` or `description` in the index does not decide it, read the frontmatter only.
 5. Read the selected files. In dual-file mode (`.steering/.dual-file` exists), read only the compressed `*.md`, never `*.original.md`.
-6. Write down an answer for each of the five points:
-   1. Outcome: the observable result the user wants.
-   2. Scope: files, modules, sub-projects that may change.
-   3. Constraints: patterns, versions, boundaries (from steering and `rules/`).
-   4. Ownership: which steps you do, which go to a subagent (review, broad exploration), which stay with the user (approvals, markers).
-   5. Success criteria: the test, build, or check that proves done.
-7. If every point is clear from the request, show them in one short block and continue.
-8. If a point is unclear, ask about the unclear points only, in one message. Wait for the answer.
-9. State each assumption that stays open, one line each.
-10. Select the mode:
+6. If you must read code to answer Scope, invoke `investigate` now. Read only what Scope needs. Do not edit files and do not query databases before step 7.
+7. Show this block to the user. Write it in the language of the user. Do not skip it.
+
+   ```text
+   GRILL
+   Steering: read <files> | skipped <files>
+   Outcome: <the observable result the user wants>
+   Scope: <files, modules, sub-projects that can change>
+   Constraints: <patterns, versions, boundaries from steering and rules/>
+   Ownership: <your steps | subagent steps | user steps: approvals, markers>
+   Success: <the test, build, or check that proves done>
+   Assumptions: <each open assumption, or "none">
+   Mode: vibe | spec
+   ```
+
+8. If a point is unclear, write `?` in its line. Ask about the unclear points only, in one message. Wait for the answer.
+9. Select the mode:
     - Multi-file feature, DB migration, complex logic: `spec`.
     - Small fix, styling, single-file edit: `vibe`.
     - Unclear: ask "Spec or Vibe?".
+10. Invoke the selected skill (`vibe` or `spec`) now. A hook blocks file edits until one of them runs.
 
 ## Hard Rules
 
@@ -40,7 +49,7 @@ description: Use at the start of every task, before the first edit, plan documen
 
 ## Definition of Done
 
-- [ ] Steering files selected and read; skipped files not quoted.
-- [ ] Five points stated, or asked and answered.
-- [ ] Open assumptions listed.
-- [ ] Mode selected (`spec` or `vibe`).
+- [ ] Language skill invoked once in this session.
+- [ ] Steering files selected and read. Skipped files not quoted.
+- [ ] GRILL block shown. Unclear points asked and answered.
+- [ ] `vibe` or `spec` invoked.

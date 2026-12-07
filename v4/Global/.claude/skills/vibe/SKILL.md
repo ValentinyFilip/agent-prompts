@@ -7,7 +7,7 @@ description: Use for a minor bug fix, styling tweak, config edit, or single-file
 
 ## Steps
 
-1. Run `grill` in compact form: if the five points are clear, state them in one short block and continue. Otherwise ask one round.
+1. If `grill` did not run for this task, invoke it first. Use its GRILL block as the input.
 2. Invoke `ponytail:ponytail` before the first code edit. Apply its ladder to each change:
    1. Skip a change with no current need.
    2. Reuse code that exists in the repository.
@@ -29,7 +29,7 @@ description: Use for a minor bug fix, styling tweak, config edit, or single-file
 
 ## Definition of Done
 
-- [ ] Five points stated or answered.
+- [ ] GRILL block shown for this task.
 - [ ] Change is the smallest that fully solves the request. No speculative code.
 - [ ] Tests or build/lint ran and passed. Output quoted if anything failed.
 - [ ] `.agent-local/` files updated.

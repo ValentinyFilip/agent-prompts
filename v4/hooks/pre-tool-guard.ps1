@@ -22,20 +22,22 @@ function Use-Marker($name, $what) {
 $guardedPath = '(^|[\\/])\.(steering|specs)([\\/]|$)'
 $markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)$'
 
-# Playbook gate: true if this session already invoked grill, vibe, or spec (Skill tool or /command).
+# Playbook gate: true if this session already invoked a work playbook (Skill tool or /command).
+# grill alone does not count: it ends by invoking vibe or spec.
 # Fails open when the transcript is missing. An escaped mention (\"skill\") in text does not match.
 function Test-PlaybookStarted {
     $tp = $hookInput.transcript_path
     if (-not $tp -or -not (Test-Path -LiteralPath $tp)) { return $true }
     $text = [IO.File]::ReadAllText($tp)
-    ($text -match '"skill"\s*:\s*"(?:[^"]*[:/])?(grill|vibe|spec)"') -or ($text -match '<command-name>/(grill|vibe|spec)</command-name>')
+    $work = '(vibe|spec|tdd-task|steering-write)'
+    ($text -match "`"skill`"\s*:\s*`"(?:[^`"]*[:/])?$work`"") -or ($text -match "<command-name>/$work</command-name>")
 }
 
 if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {
     $path = if ($ti.file_path) { $ti.file_path } else { $ti.notebook_path }
     if ($path -match $markerPath) { Block 'BLOCKED: only the user creates approval markers.' }
     if ($path -notmatch '(^|[\\/])\.agent-local[\\/]' -and -not (Test-PlaybookStarted)) {
-        Block 'BLOCKED: no playbook started in this session. Invoke the grill skill first, then vibe or spec. Then retry this edit.'
+        Block 'BLOCKED: no work playbook ran in this session. Invoke grill, show the GRILL block, then invoke vibe or spec. Then retry this edit.'
     }
     if ($path -notmatch $guardedPath) { exit 0 }
     # A tasks checkbox tick ([ ] -> [x]) after a verified sub-task needs no approval.

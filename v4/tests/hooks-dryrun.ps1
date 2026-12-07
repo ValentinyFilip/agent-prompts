@@ -32,7 +32,7 @@ function Shell($expect, $cmd, $tool = 'Bash') { Run 'pre-tool-guard.ps1' $expect
 function FileTool($expect, $label, $tool, $inp) { Run 'pre-tool-guard.ps1' $expect $label @{ tool_name = $tool; tool_input = $inp } }
 
 '## session-start-steering-index'
-Run 'session-start-steering-index.ps1' 'allow' 'index + memory printed' @{ cwd = $root }
+Run 'session-start-steering-index.ps1' 'allow' 'index + memory printed, systemMessage for the user' @{ cwd = $root }
 Run 'session-start-steering-index.ps1' 'allow' 'no .steering: absent notice' @{ cwd = "$root/app" } "$root/app"
 
 '## pre-tool-guard: file tools'
@@ -47,13 +47,18 @@ FileTool 'block' 'Edit tasks.md beyond a tick' 'Edit' @{ file_path = (P '.specs/
 FileTool 'block' 'Write approval marker' 'Write' @{ file_path = (P '.agent-local/approve-install') }
 
 '## pre-tool-guard: playbook gate'
-$noSkill = "$root/t-none.jsonl"; $withSkill = "$root/t-grill.jsonl"; $mention = "$root/t-mention.jsonl"
-Set-Content $noSkill '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"simple-english"}}]}}'
-Set-Content $withSkill '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"v4/Global:grill"}}]}}'
-Set-Content $mention '{"type":"user","message":{"content":"text mentions \"skill\":\"grill\" only"}}'
+function Transcript($name, $line) { $p = "$root/t-$name.jsonl"; Set-Content $p $line; $p }
+function SkillLine($skill) { '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"' + $skill + '"}}]}}' }
+$noSkill = Transcript 'none' (SkillLine 'simple-english')
+$grillOnly = Transcript 'grill' (SkillLine 'grill')
+$withVibe = Transcript 'vibe' ((SkillLine 'grill') + "`n" + (SkillLine 'vibe'))
+$scopedSpec = Transcript 'spec' (SkillLine 'v4/Global:spec')
+$mention = Transcript 'mention' '{"type":"user","message":{"content":"text mentions \"skill\":\"vibe\" only"}}'
 Run 'pre-tool-guard.ps1' 'block' 'Edit source, no playbook in transcript' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'block' 'Edit source, grill only' @{ tool_name = 'Edit'; transcript_path = $grillOnly; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'block' 'Edit source, escaped mention only' @{ tool_name = 'Edit'; transcript_path = $mention; tool_input = @{ file_path = (P 'app/Ok.cs') } }
-Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill in transcript' @{ tool_name = 'Edit'; transcript_path = $withSkill; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill + vibe' @{ tool_name = 'Edit'; transcript_path = $withVibe; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'allow' 'Edit source, scoped spec' @{ tool_name = 'Edit'; transcript_path = $scopedSpec; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit .agent-local, no playbook' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P '.agent-local/activeContext.md') } }
 
 '## pre-tool-guard: shell allow'

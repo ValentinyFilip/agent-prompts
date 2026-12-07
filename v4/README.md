@@ -102,8 +102,8 @@ Use dual-file mode only if the steering set is large and is read in many session
 
 | Hook | Event | Effect |
 |---|---|---|
-| `session-start-steering-index.ps1` | SessionStart | Prints each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md` |
-| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `grill`, `vibe`, or `spec` skill call |
+| `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items) |
+| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
 | `post-edit-build.ps1` | PostToolUse | After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
 
@@ -114,7 +114,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `CLAUDE.md` precedence order | `CLAUDE.md` Precedence | Kept |
 | `CLAUDE.md` §1 `@` imports of 9 rule files | Skills + path-scoped rules | Dropped. Main cause of the 70 KB load |
 | Boot sequence (§3) | `session-start-steering-index.ps1` + `grill` steps 1-5 | Deterministic hook. No manual listing |
-| Boot evidence block (§3.1) | Dropped | The hook output is the proof of read |
+| Boot evidence block (§3.1) | `BOOT:` line of the SessionStart hook + `Steering:` line of the GRILL block | The hook shows the index summary. The GRILL block shows which steering files Claude read |
 | Steering read scope (§3.2) | `grill` step 3 | Kept |
 | sharp-codemode section reads (§3.3) | Dropped | See `optional/README.md` |
 | Model reminder at boot | `spec` Phase 0 | Only when Spec Mode starts |
@@ -124,7 +124,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Rule of Three | `CLAUDE.md` + `vibe`, `tdd-task` | Kept |
 | Steering safety (halt before write) | `steering-write` + `pre-tool-guard.ps1` | Now enforced by a hook |
 | Dual-file discipline | `steering-write` dual-file mode | Optional, marker `.steering/.dual-file` |
-| `language-style.md` chat rule (§3a) | `CLAUDE.md` Language | Two lines |
+| `language-style.md` chat rule (§3a) | `CLAUDE.md` Language + `grill` step 0 | `grill` invokes the language skill once per session |
 | `language-style.md` file prose (ASD-STE100) | `rules/lang-markdown.md` §1a | Path-scoped to `**/*.md` |
 | `language-style.md` Caveman style | `steering-write/references/compression.md` | Kept |
 | Dependency lockdown | `CLAUDE.md` + `pre-tool-guard.ps1` | Now enforced by a hook |
@@ -132,7 +132,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept, exact text |
 | Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 | Kept as Definition of Done items |
 | Plugin delegation (§4.12) | Dropped | Main agent works directly |
-| Grill gate, 5 points | `grill` + `pre-tool-guard.ps1` playbook gate | Kept. A hook blocks edits until a playbook ran (added after a HEWA session skipped all skills) |
+| Grill gate, 5 points | `grill` GRILL block + `pre-tool-guard.ps1` playbook gate | Kept. The block is mandatory output. A hook blocks edits until `vibe` or `spec` ran (added after two HEWA sessions skipped the procedure) |
 | Question relay from subagents | `grill` Hard Rules | Kept |
 | Compliance self-check (§5) | Definition of Done in each skill | Checklists at the point of use |
 | Failure report (§6) | Dropped | Hooks block instead of self-reporting |
