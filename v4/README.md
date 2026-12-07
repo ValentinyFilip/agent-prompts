@@ -76,7 +76,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Hook | Event | Effect |
 |---|---|---|
 | `session-start-steering-index.ps1` | SessionStart | Prints each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md` |
-| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked |
+| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `grill`, `vibe`, or `spec` skill call |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
 | `post-edit-build.ps1` | PostToolUse | After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
 
@@ -105,7 +105,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept, exact text |
 | Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 | Kept as Definition of Done items |
 | Plugin delegation (§4.12) | Dropped | Main agent works directly |
-| Grill gate, 5 points | `grill` | Kept |
+| Grill gate, 5 points | `grill` + `pre-tool-guard.ps1` playbook gate | Kept. A hook blocks edits until a playbook ran (added after a HEWA session skipped all skills) |
 | Question relay from subagents | `grill` Hard Rules | Kept |
 | Compliance self-check (§5) | Definition of Done in each skill | Checklists at the point of use |
 | Failure report (§6) | Dropped | Hooks block instead of self-reporting |

@@ -46,6 +46,16 @@ FileTool 'allow' 'Edit tasks.md tick [ ] -> [x]' 'Edit' @{ file_path = (P '.spec
 FileTool 'block' 'Edit tasks.md beyond a tick' 'Edit' @{ file_path = (P '.specs/f/tasks.md'); old_string = '- [ ] 1.1 Add table'; new_string = '- [x] 1.1 Add tables' }
 FileTool 'block' 'Write approval marker' 'Write' @{ file_path = (P '.agent-local/approve-install') }
 
+'## pre-tool-guard: playbook gate'
+$noSkill = "$root/t-none.jsonl"; $withSkill = "$root/t-grill.jsonl"; $mention = "$root/t-mention.jsonl"
+Set-Content $noSkill '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"simple-english"}}]}}'
+Set-Content $withSkill '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"v4/Global:grill"}}]}}'
+Set-Content $mention '{"type":"user","message":{"content":"text mentions \"skill\":\"grill\" only"}}'
+Run 'pre-tool-guard.ps1' 'block' 'Edit source, no playbook in transcript' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'block' 'Edit source, escaped mention only' @{ tool_name = 'Edit'; transcript_path = $mention; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill in transcript' @{ tool_name = 'Edit'; transcript_path = $withSkill; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Run 'pre-tool-guard.ps1' 'allow' 'Edit .agent-local, no playbook' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P '.agent-local/activeContext.md') } }
+
 '## pre-tool-guard: shell allow'
 Shell 'allow' 'git status'
 Shell 'allow' 'git commit -m "remove pip install"'
