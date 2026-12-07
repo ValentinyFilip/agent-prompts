@@ -4,10 +4,36 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 
 ## Why
 
-- v3 loaded about 70 KB of rules into every session through `@` imports, and about 100 KB with the files that the boot sequence read (`itixo-integration.md`, project files). Most of it was procedure for situations that the task did not have. v4 loads 2.3 KB. A skill body loads only when its `description` matches the task.
+- v3 loaded about 70 KB of rules into every session through `@` imports, and about 100 KB with the files that the boot sequence read (`itixo-integration.md`, project files). Most of it was procedure for situations that the task did not have. v4 loads about 3.6 KB (`CLAUDE.md`, `rules/playbooks.md`, `Project/CLAUDE.md`). A skill body loads only when its `description` matches the task.
 - v3 enforced "always" rules with prose (boot evidence block, self-checks). Prose is not reliable. v4 moves these rules to hooks and a validator script, which cannot be skipped.
 - v3 forced delegation of every search, edit, and test to itixo agents. Each hand-off lost detail and cost tokens. v4 lets the main agent edit, search, and test directly.
 - v3 had an "if plugin present / if absent" branch in almost every rule file. v4 has no plugin dependency and no such branch.
+- Maintenance is local. If Claude does a step incorrectly, you correct one playbook. You do not search nine rule files for the conflict.
+- Skills are files in git. You can version them, share them, and test them.
+- A playbook gives steps, checks, and a Definition of Done. You can verify a step. You cannot verify a persona ("you are a senior architect").
+
+## How It Works
+
+1. Only a small set of files is always loaded: `CLAUDE.md` (precedence, hard rules, the playbook list) and `rules/playbooks.md` (what a playbook is and how to obey it).
+2. A playbook is a skill. At session start, Claude sees only the `description` of each skill ("Use when..."). Claude selects the playbook from this text.
+3. Claude loads the skill body only when it invokes the skill. Templates and long references are in `references/` and load only when a step names them. A script does the deterministic steps, for example the frontmatter validation.
+4. Hooks enforce the rules that must always hold. They block `.steering/` writes without approval, block package installs, block file edits until a playbook ran, build after a `.cs` edit, and print the steering index at session start.
+5. There are two subagents. `reviewer` gives an independent review. `explorer` keeps the main context small during a large search.
+
+The usual order of a task:
+
+```text
+grill -> vibe                           small fix, single file
+grill -> spec -> tdd-task (per task)    multi-file feature, migration
+         ... -> review                  before a commit of non-trivial work
+```
+
+## Costs
+
+- A skill starts only if its `description` matches the task. In the first weeks, record each task where a playbook did not start. Then correct the `description`, not the rules.
+- Hooks are code. They can break and need maintenance. `tests/hooks-dryrun.ps1` tests them.
+- Without delegation, more work stays in the main conversation. For a large search, use `explorer`.
+- The design is new. Correct the playbooks from real failures, not from guesses.
 
 ## Layout
 
@@ -15,7 +41,8 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 v4/
   README.md
   Global/.claude/                -> install to ~/.claude/
-    CLAUDE.md                    always loaded, 1.8 KB, no @ imports
+    CLAUDE.md                    always loaded, 1.9 KB, no @ imports
+    rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
     rules/lang-*.md              path-scoped (paths: frontmatter)
     skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review
     agents/reviewer.md           read-only, used by the review skill (context: fork)
