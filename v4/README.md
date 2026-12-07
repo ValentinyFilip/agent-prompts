@@ -1,0 +1,149 @@
+# Claude Code Rule Set (v4): Playbooks
+
+v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. One main agent does the work itself. Skills (playbooks) give it the procedures. Path-scoped rules give it the language conventions. Hooks enforce the rules that must always hold. Subagents are used only for context isolation: independent review and broad repository exploration.
+
+## Why
+
+- v3 loaded about 70 KB of rules into every session through `@` imports, and about 100 KB with the files that the boot sequence read (`itixo-integration.md`, project files). Most of it was procedure for situations that the task did not have. v4 loads 2.3 KB. A skill body loads only when its `description` matches the task.
+- v3 enforced "always" rules with prose (boot evidence block, self-checks). Prose is not reliable. v4 moves these rules to hooks and a validator script, which cannot be skipped.
+- v3 forced delegation of every search, edit, and test to itixo agents. Each hand-off lost detail and cost tokens. v4 lets the main agent edit, search, and test directly.
+- v3 had an "if plugin present / if absent" branch in almost every rule file. v4 has no plugin dependency and no such branch.
+
+## Layout
+
+```text
+v4/
+  README.md
+  Global/.claude/                -> install to ~/.claude/
+    CLAUDE.md                    always loaded, 1.8 KB, no @ imports
+    rules/lang-*.md              path-scoped (paths: frontmatter)
+    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review
+    agents/reviewer.md           read-only, used by the review skill (context: fork)
+    agents/explorer.md           read-only, for broad exploration
+    settings.hooks.json          snippet to merge into ~/.claude/settings.json
+  hooks/*.ps1                    -> install to ~/.claude/hooks/
+  Project/                       -> copy to the target repository root
+    CLAUDE.md                    project facts only
+    .agent-local/local-tools.md  semantic tool order (unchanged from v3)
+  optional/                      open-pets, wayfinder (not core)
+  tests/                         validator sample pairs (valid, invalid)
+```
+
+## Install
+
+1. Copy `Global/.claude/CLAUDE.md`, `rules/`, `skills/`, and `agents/` to `%USERPROFILE%\.claude\`.
+2. Copy `hooks/*.ps1` to `%USERPROFILE%\.claude\hooks\`.
+3. Merge the `hooks` object of `Global/.claude/settings.hooks.json` into `%USERPROFILE%\.claude\settings.json`. Keep your existing hooks.
+4. The hook commands use `$HOME` and run through the hook shell (Git Bash on this machine). If your hooks run in `cmd`, change `$HOME` to `%USERPROFILE%`.
+5. Remove the v3 files from `%USERPROFILE%\.claude\rules\`: `governance-rules.md`, `itixo-integration.md`, `language-style.md`, `memory-bank.md`, `open-pets.md`, `sdd-tdd-engine.md`, `sharp-codemode.md`, `spec-mode-engine.md`, `steering-contract.md`, `vibe-mode.md`. A rule file without `paths:` loads in every session.
+6. Copy `Project/CLAUDE.md` and `Project/.agent-local/local-tools.md` to the target repository. Fill in the project facts.
+7. Requirements: Python 3.11 or later (validator, standard library only), Windows PowerShell 5.1 or later, the skills `simple-english`, `controlled-czech:controlled-czech`, and `ponytail:ponytail`.
+
+## Approval Markers
+
+The `pre-tool-guard` hook blocks these calls (exit 2) unless a one-shot marker exists:
+
+- a write to `.steering/` or `.specs/` by a file tool, or by a shell command whose write target is in these folders: marker `.agent-local/approve-steering`;
+- an installer command at the start of a command segment: marker `.agent-local/approve-install`.
+
+The agent halts and asks. After you approve, create the empty marker file in the repository:
+
+- CLI: type `! touch .agent-local/approve-steering` in the Claude Code prompt.
+- Desktop app (Code tab): use your own terminal or File Explorer. In the desktop app, `!` does not run a shell command. The text goes to the agent as a chat message.
+
+The hook deletes the marker after one use. The hook blocks the agent from creating a marker itself. A checkbox tick (`- [ ]` to `- [x]`) in `tasks*.md` needs no marker.
+
+Tested on 2026-12-07:
+
+- CLI v2.1.336: a `!` command fires no hook (no UserPromptSubmit, PreToolUse, or PostToolUse), so the guard does not block your marker.
+- Why not `permissionDecision: "ask"`: in auto mode, Claude Code ran an "ask" call without a prompt, so it gave no protection.
+
+## Dual-File Mode (Optional)
+
+By default v4 writes one normal Markdown file per steering or spec document. If `.steering/.dual-file` exists, `steering-write` keeps the v3 pair: `<base>.original.md` in ASD-STE100 for humans and `<base>.md` in Caveman shorthand for the agent.
+
+| | Single-file (default) | Dual-file |
+|---|---|---|
+| Tokens per read | Full prose | Fewer (Caveman prose), not measured |
+| Write cost | One write, one approval | Two writes, two approvals, a compression step |
+| Drift risk | None | Compression can drop or change a fact. The validator checks only frontmatter parity, not facts. |
+| Human review | The file the agent reads | The original, not the file the agent reads |
+
+Use dual-file mode only if the steering set is large and is read in many sessions.
+
+## Hooks
+
+| Hook | Event | Effect |
+|---|---|---|
+| `session-start-steering-index.ps1` | SessionStart | Prints each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md` |
+| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked |
+| `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
+| `post-edit-build.ps1` | PostToolUse | After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
+
+## v3 to v4 Mapping
+
+| v3 rule or behavior | v4 location | Note |
+|---|---|---|
+| `CLAUDE.md` precedence order | `CLAUDE.md` Precedence | Kept |
+| `CLAUDE.md` §1 `@` imports of 9 rule files | Skills + path-scoped rules | Dropped. Main cause of the 70 KB load |
+| Boot sequence (§3) | `session-start-steering-index.ps1` + `grill` steps 1-5 | Deterministic hook. No manual listing |
+| Boot evidence block (§3.1) | Dropped | The hook output is the proof of read |
+| Steering read scope (§3.2) | `grill` step 3 | Kept |
+| sharp-codemode section reads (§3.3) | Dropped | See `optional/README.md` |
+| Model reminder at boot | `spec` Phase 0 | Only when Spec Mode starts |
+| Mode announcement sentences | `grill` step 10 | Mode selected, fixed sentences dropped |
+| Halt conditions (Spec) | `spec` Halt Rules | Kept |
+| Rule of One | `tdd-task` | Kept |
+| Rule of Three | `CLAUDE.md` + `vibe`, `tdd-task` | Kept |
+| Steering safety (halt before write) | `steering-write` + `pre-tool-guard.ps1` | Now enforced by a hook |
+| Dual-file discipline | `steering-write` dual-file mode | Optional, marker `.steering/.dual-file` |
+| `language-style.md` chat rule (§3a) | `CLAUDE.md` Language | Two lines |
+| `language-style.md` file prose (ASD-STE100) | `rules/lang-markdown.md` §1a | Path-scoped to `**/*.md` |
+| `language-style.md` Caveman style | `steering-write/references/compression.md` | Kept |
+| Dependency lockdown | `CLAUDE.md` + `pre-tool-guard.ps1` | Now enforced by a hook |
+| Git checkpoints | `vibe` step 9, `spec` Phase 4, `tdd-task` step 10 | Kept |
+| Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept, exact text |
+| Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 | Kept as Definition of Done items |
+| Plugin delegation (§4.12) | Dropped | Main agent works directly |
+| Grill gate, 5 points | `grill` | Kept |
+| Question relay from subagents | `grill` Hard Rules | Kept |
+| Compliance self-check (§5) | Definition of Done in each skill | Checklists at the point of use |
+| Failure report (§6) | Dropped | Hooks block instead of self-reporting |
+| Git attribution (§7) | `CLAUDE.md` Hard Rules | Kept |
+| `memory-bank.md` | SessionStart hook + `grill` | Dropped as a file |
+| `steering-contract.md` §1-4 | `steering-write` + `references/` | Kept |
+| `steering-contract.md` §5 write protocol | `steering-write` steps 6-9 | Kept, plus the marker |
+| `steering-contract.md` §7 audit | `steering-write` Audit + `validate_frontmatter.py --all` | Now scripted |
+| v2 `steering-manager` templates | `steering-write/references/templates.md` | Kept |
+| `sdd-tdd-engine.md` Phase 0.5 semantic tools | `investigate` | Kept |
+| `sdd-tdd-engine.md` ponytail ladder | `vibe` step 2, `tdd-task` step 2 | Kept |
+| `sdd-tdd-engine.md` TDD loop | `tdd-task` | Kept |
+| Vision precedence | `CLAUDE.md` Precedence + `grill` step 3 | Kept |
+| `spec-mode-engine.md` phases 1-3 | `spec` + `references/` | Kept. Templates added |
+| Wayfinder on-ramp | `optional/wayfinder.md` | Optional |
+| `vibe-mode.md` | `vibe` | Kept |
+| `governance-rules.md` §1 steering governance | `steering-write` | Kept |
+| `governance-rules.md` §2 token economy | `investigate` | Kept |
+| `governance-rules.md` §5 model protocol | `spec` | Kept |
+| `itixo-integration.md` | Dropped | Replaced by `review` (fork) and `explorer` |
+| Itixo security review lifecycle | Dropped | Use the built-in `/security-review` |
+| `open-pets.md` | `optional/open-pets.md` | Optional |
+| `sharp-codemode.md` | Dropped | Not self-contained (itixo roles, v3 boot) |
+| `lang-csharp.md`, `lang-sql.md` | `rules/` | Unchanged |
+| `lang-markdown.md` | `rules/` | Pointers changed, prose style §1a added |
+| `Project/CLAUDE.md` coding guidelines | `vibe`, `spec`, `review` checks | No duplication in `Project/CLAUDE.md` |
+| `Project/CLAUDE.md` session docs (handover, ADR) | Dropped | Not used by any v3 rule |
+| `Project/.agent-local/local-tools.md` | `Project/.agent-local/` | Unchanged |
+| `Project/.claude/rules/local-tools.md` | Dropped | Duplicate of the `.agent-local` copy |
+| `Prompts/chat-prompt-*.md` | Dropped | Persona prompts. Start a task with `/spec` or `/vibe` |
+
+## Tests
+
+```text
+python Global/.claude/skills/steering-write/scripts/validate_frontmatter.py --all tests/valid
+python Global/.claude/skills/steering-write/scripts/validate_frontmatter.py --all tests/invalid
+```
+
+Hook dry-run: run `pwsh -NoProfile -File tests/hooks-dryrun.ps1`. It builds a throwaway project in `%TEMP%`, runs allow and block cases for each hook, removes the project, and exits 0 if all cases pass. Add `-Hooks $HOME/.claude/hooks` to test the installed copies.
+
+The validator: the valid set exits 0. The invalid set exits 1. It reports wrong field order, unquoted values, bad tags, an invalid date, a missing blank line, pair drift, a missing counterpart, and a duplicate `id`.

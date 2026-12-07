@@ -1,0 +1,87 @@
+# Dry-run the v4 hooks: pipe sample hook JSON to each hook and compare the result with the expected one.
+# Results: allow = exit 0, block = exit 2 (ask = exit 0 with permissionDecision "ask", not used by v4 hooks).
+# Usage: pwsh -NoProfile -File v4/tests/hooks-dryrun.ps1 [-Hooks <hooks dir>]
+# Needs: Windows PowerShell 5.1 (the hooks run in it), Python 3 (validator), .NET SDK (build hook).
+param([string]$Hooks = (Join-Path $PSScriptRoot '../hooks'))
+$Hooks = (Resolve-Path $Hooks).Path
+$root = Join-Path ([IO.Path]::GetTempPath()) ("v4-hook-dryrun-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+
+# Throwaway project.
+New-Item -ItemType Directory "$root/.steering", "$root/.agent-local", "$root/.specs/f", "$root/app" -Force | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'valid/.steering/projects/acme-billing/acme-billing.md') "$root/.steering/tech.md"
+Set-Content "$root/.agent-local/activeContext.md" 'Focus: demo task.'
+Set-Content "$root/.agent-local/sessionProgress.md" "- [x] done item`n- [ ] open item A"
+Set-Content "$root/app/app.csproj" '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Library</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>'
+Set-Content "$root/app/Ok.cs" 'namespace App; public static class Ok { public static int One() => 1; }'
+
+$script:failed = 0
+function P($rel) { (Join-Path $root $rel).Replace('\', '/') }
+function Mark($name) { New-Item -ItemType File "$root/.agent-local/$name" -Force | Out-Null }
+function Run($hook, $expect, $label, $obj, $projectDir = $root) {
+    $env:CLAUDE_PROJECT_DIR = $projectDir
+    $json = $obj | ConvertTo-Json -Depth 5 -Compress
+    $out = @($json | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks $hook) 2>&1)
+    $code = $LASTEXITCODE
+    $got = if ($code -eq 2) { 'block' } elseif ($code -eq 0 -and ($out -join '') -match '"permissionDecision":"ask"') { 'ask' } elseif ($code -eq 0) { 'allow' } else { "exit $code" }
+    $ok = $got -eq $expect
+    if (-not $ok) { $script:failed++ }
+    '{0} {1,-34} {2,-5} (want {3,-5}) {4}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $hook, $got, $expect, $label
+    $out | Select-Object -First 8 | ForEach-Object { "       $_" }
+}
+function Shell($expect, $cmd, $tool = 'Bash') { Run 'pre-tool-guard.ps1' $expect "$tool`: $cmd" @{ tool_name = $tool; tool_input = @{ command = $cmd } } }
+function FileTool($expect, $label, $tool, $inp) { Run 'pre-tool-guard.ps1' $expect $label @{ tool_name = $tool; tool_input = $inp } }
+
+'## session-start-steering-index'
+Run 'session-start-steering-index.ps1' 'allow' 'index + memory printed' @{ cwd = $root }
+Run 'session-start-steering-index.ps1' 'allow' 'no .steering: absent notice' @{ cwd = "$root/app" } "$root/app"
+
+'## pre-tool-guard: file tools'
+FileTool 'allow' 'Write source file' 'Write' @{ file_path = (P 'app/X.cs') }
+FileTool 'block' 'Write .steering without marker' 'Write' @{ file_path = (P '.steering/tech.md') }
+FileTool 'block' 'Write .steering without marker (Windows path)' 'Write' @{ file_path = (Join-Path $root '.steering\tech.md') }
+Mark 'approve-steering'
+FileTool 'allow' 'Write .steering with marker (consumed)' 'Write' @{ file_path = (P '.steering/tech.md') }
+"       marker left after use: $(Test-Path "$root/.agent-local/approve-steering")"
+FileTool 'allow' 'Edit tasks.md tick [ ] -> [x]' 'Edit' @{ file_path = (P '.specs/f/tasks.md'); old_string = '- [ ] 1.1 Add table'; new_string = '- [x] 1.1 Add table' }
+FileTool 'block' 'Edit tasks.md beyond a tick' 'Edit' @{ file_path = (P '.specs/f/tasks.md'); old_string = '- [ ] 1.1 Add table'; new_string = '- [x] 1.1 Add tables' }
+FileTool 'block' 'Write approval marker' 'Write' @{ file_path = (P '.agent-local/approve-install') }
+
+'## pre-tool-guard: shell allow'
+Shell 'allow' 'git status'
+Shell 'allow' 'git commit -m "remove pip install"'
+Shell 'allow' 'grep "npm install" README.md'
+Shell 'allow' 'cmd 2>/dev/null'
+Shell 'allow' 'cat .steering/tech.md'
+Shell 'allow' 'echo "pip install" '
+Shell 'allow' 'cat .steering/tech.md 2>/dev/null'
+Shell 'allow' 'echo "x > .steering/tech.md"'
+Shell 'allow' 'Get-Content .specs/f/tasks.md' 'PowerShell'
+
+'## pre-tool-guard: shell block'
+Shell 'block' 'pip install requests'
+Shell 'block' 'cd x && npm install'
+Shell 'block' 'dotnet add app package Newtonsoft.Json'
+Shell 'block' 'yarn add left-pad'
+Shell 'block' 'echo x > .steering/tech.md'
+Shell 'block' 'Set-Content .specs/a/tasks.md x' 'PowerShell'
+Shell 'block' 'New-Item .agent-local/approve-steering' 'PowerShell'
+Shell 'block' 'touch .agent-local/approve-install'
+Shell 'block' 'ls | tee .specs/f/out.md'
+Mark 'approve-install'
+Shell 'allow' 'pip install requests   (with marker, consumed)'
+
+'## validate-steering'
+Run 'validate-steering.ps1' 'allow' 'valid steering file' @{ tool_name = 'Write'; tool_input = @{ file_path = (P '.steering/tech.md') } }
+Set-Content "$root/.steering/bad.md" "---`nid: `"Bad_Id`"`n---"
+Run 'validate-steering.ps1' 'block' 'invalid steering file' @{ tool_name = 'Write'; tool_input = @{ file_path = (P '.steering/bad.md') } }
+Run 'validate-steering.ps1' 'allow' 'non-steering file ignored' @{ tool_name = 'Write'; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+
+'## post-edit-build'
+Run 'post-edit-build.ps1' 'allow' 'valid .cs builds' @{ tool_name = 'Edit'; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+Set-Content "$root/app/Bad.cs" 'namespace App; public static class Bad { public static int Two() => "two"; }'
+Run 'post-edit-build.ps1' 'block' 'broken .cs reports errors' @{ tool_name = 'Edit'; tool_input = @{ file_path = (P 'app/Bad.cs') } }
+Run 'post-edit-build.ps1' 'allow' 'non-.cs ignored' @{ tool_name = 'Edit'; tool_input = @{ file_path = (P '.steering/tech.md') } }
+
+Remove-Item $root -Recurse -Force
+"`nRESULT: $(if ($script:failed) { "$($script:failed) FAILED" } else { 'all passed' })"
+exit [int]($script:failed -gt 0)
