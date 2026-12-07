@@ -1,0 +1,54 @@
+---
+name: spec
+description: Use for a multi-file feature, a database migration, an architecture addition, or complex logic. Runs requirements -> design -> tasks in .specs/<feature>/ with a halt for user approval after each phase, then hands off to tdd-task.
+---
+
+# Spec Mode
+
+Prerequisite: `grill` is done and selected `spec`. Write all files with the `steering-write` skill (frontmatter, approval marker, dual-file mode).
+
+## Phase 0: Reminder
+
+Show: `💡 Before Phase 1, run /model opus and /effort high or /effort xhigh in Claude Code.`
+
+## Phase 1: Requirements
+
+1. Use the five grill points as input.
+2. If the scope is large, delegate broad code mapping to the `explorer` subagent. Keep the decisions yourself.
+3. Write `.specs/<feature>/requirements.md` from `references/requirements-ears.md`.
+4. Halt. Tell the user to inspect the file. Wait for explicit approval. Silence is not approval.
+
+## Phase 2: Design
+
+1. Write `.specs/<feature>/design.md` from `references/design.md`.
+2. Each correctness property must trace to a requirement id.
+3. Halt. Wait for explicit approval.
+4. After approval, show: `💡 Spec design approved. Before Wave-based Task Planning, run /model sonnet and /effort medium in Claude Code.`
+
+## Phase 3: Tasks
+
+1. Write `.specs/<feature>/tasks.md` from `references/tasks-waves.md`.
+2. Order waves by dependency: database -> backend -> integration/API -> UI.
+3. Give each sub-task one verification command.
+4. Halt. Wait for explicit approval.
+5. After approval, show: `💡 Task planning approved. Before the first TDD Wave, run /model sonnet and choose /effort medium or /effort low in Claude Code.`
+
+## Phase 4: Execution
+
+1. Run `tdd-task` for each sub-task, one at a time, in wave order.
+2. At the end of each wave: run `git status`, propose a commit message, wait for approval.
+3. After the last wave: run the `review` skill (forked context) on the feature diff. Show the findings.
+
+## Halt Rules
+
+- Never start the next phase without explicit approval of the current file.
+- If the user asks for changes, edit the file and halt again.
+- If a halt is open, state it in the last line of the reply.
+
+## Definition of Done
+
+- [ ] `requirements.md`, `design.md`, `tasks.md` exist, pass the validator, and each one was approved.
+- [ ] Model/effort reminder shown at each matching halt.
+- [ ] Every sub-task is ticked `[x]` with its verification passed.
+- [ ] Review findings shown to the user.
+- [ ] `git status` shown and a commit message proposed for each wave.

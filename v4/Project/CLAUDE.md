@@ -1,0 +1,18 @@
+# <Project Name>
+
+Project facts only. Global rules and playbooks are in `~/.claude/`.
+
+## Facts
+
+- Solution: `<path/to/Solution.slnx>`
+- Build: `<dotnet build ...>`
+- Test: `<dotnet test ...>`
+- Sub-projects: `<App.Core>`, `<App.Api>`, ...
+
+## Steering
+
+Durable project rules are in `.steering/`. The SessionStart hook prints the index. Select and read files with the `grill` skill. Write them only with the `steering-write` skill.
+
+## Local Tools
+
+Semantic code tools: `.agent-local/local-tools.md`. The `investigate` skill reads it.
