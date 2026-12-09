@@ -52,6 +52,7 @@ v4/
   hooks/*.ps1                    -> install to ~/.claude/hooks/ (agent-io.ps1: shared Claude Code / Antigravity I/O)
   Antigravity/.gemini/           Antigravity-only files: GEMINI.md, config/rules, config/agents, config/hooks.json
   Antigravity/install.ps1        installs them + the shared skills and hook scripts into ~/.gemini
+  Chat/helpdesk-instructions.md  project instructions for the Claude Chat project "Helpdesk"
   Project/                       -> copy to the target repository root
     CLAUDE.md                    project facts only
     .agent-local/local-tools.md  semantic tool order (unchanged from v3)
@@ -100,6 +101,32 @@ The hooks share `hooks/agent-io.ps1`. It converts the Antigravity input (`toolCa
 - Project rules: Antigravity reads `AGENTS.md` or `GEMINI.md` in the repository, not `CLAUDE.md`. If the repository has only `CLAUDE.md`, the SessionStart hook gives its text to the agent.
 
 Tested on 2026-12-09 with CLI 1.5.27: an edit without a playbook is blocked, an edit after `vibe` is allowed, and a build error reaches the agent as `HOOK FEEDBACK`.
+## Claude Chat (Helpdesk)
+
+Claude Chat (the Chat tab of the desktop app or claude.ai) does not read `~/.claude`, hooks, or rules. Only skills and project settings work there. Of the v4 playbooks, only `helpdesk-reply` is useful in Chat: it needs no repository.
+
+1. Build the skill ZIP. The ZIP must contain the skill folder with `SKILL.md` in it. Run in PowerShell, in the repository root:
+
+   ```powershell
+   Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'v4/Global/.claude/skills/helpdesk-reply').Path, "$PWD/helpdesk-reply.zip", 'Optimal', $true)
+   ```
+
+2. Upload the ZIP in Settings > Capabilities > Skills. Code execution must be on. Upload `controlled-czech` the same way.
+3. Create a Chat project "Helpdesk". Paste the text of `Chat/helpdesk-instructions.md` into the project instructions.
+4. Link a knowledge folder to the project. Use a separate folder, not `Downloads` or a repository: Claude reads all files in it.
+
+   ```text
+   Documents/Helpdesk-znalosti/
+     README.md               rules of the folder
+     znalosti-his-hema.md    stable knowledge: systems, modules, protocols, terms, statuses, code-to-client names
+     zadani/                 client requirements for open tickets
+     analyzy/                our analyses and implementation proposals for open tickets
+   ```
+
+   Name files by ticket number (`HDIT202651703-vyrazovani-sklepu.md`). Move the files out of the folder when the ticket is closed. Do not add personal data of tenants, passwords, or keys.
+
+The uploaded skill is a copy. After you change `helpdesk-reply` in this repository, build and upload the ZIP again. Files in the linked folder need no upload.
+
 ## Approval Markers
 
 The `pre-tool-guard` hook blocks these calls (exit 2) unless a one-shot marker exists:
