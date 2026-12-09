@@ -44,7 +44,8 @@ v4/
     CLAUDE.md                    always loaded, 1.9 KB, no @ imports
     rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
     rules/lang-*.md              path-scoped (paths: frontmatter)
-    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, memory-tidy
+    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, memory-tidy,
+                                 helpdesk-reply, release, db-query
     agents/reviewer.md           read-only, used by the review skill (context: fork)
     agents/explorer.md           read-only, for broad exploration
     settings.hooks.json          snippet to merge into ~/.claude/settings.json

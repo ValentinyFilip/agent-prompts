@@ -17,6 +17,7 @@ Do the work yourself. Use subagents only for context isolation: independent revi
 - Rule of 3: after three failed fixes of the same build error or test failure, stop and ask.
 - Dependency lockdown: never install a package without written user permission. A hook enforces it.
 - `.steering/` and `.specs/` writes: halt for approval first. A hook enforces it.
+- Production database: never run a query yourself. Use `db-query`.
 - Never commit without approval. Propose the message after `git status`.
 - Git attribution: no claude.ai session link, no `Claude-Session:` trailer. `Co-Authored-By: Claude` and "Generated with Claude Code" are allowed.
 
