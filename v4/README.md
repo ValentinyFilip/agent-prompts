@@ -48,7 +48,9 @@ v4/
     agents/reviewer.md           read-only, used by the review skill (context: fork)
     agents/explorer.md           read-only, for broad exploration
     settings.hooks.json          snippet to merge into ~/.claude/settings.json
-  hooks/*.ps1                    -> install to ~/.claude/hooks/
+  hooks/*.ps1                    -> install to ~/.claude/hooks/ (agent-io.ps1: shared Claude Code / Antigravity I/O)
+  Antigravity/.gemini/           Antigravity-only files: GEMINI.md, config/rules, config/agents, config/hooks.json
+  Antigravity/install.ps1        installs them + the shared skills and hook scripts into ~/.gemini
   Project/                       -> copy to the target repository root
     CLAUDE.md                    project facts only
     .agent-local/local-tools.md  semantic tool order (unchanged from v3)
@@ -66,6 +68,37 @@ v4/
 6. Copy `Project/CLAUDE.md` and `Project/.agent-local/local-tools.md` to the target repository. Fill in the project facts.
 7. Requirements: Python 3.11 or later (validator, standard library only), Windows PowerShell 5.1 or later, the skills `simple-english`, `controlled-czech:controlled-czech`, and `ponytail:ponytail`.
 
+## Google Antigravity
+
+v4 also runs in Antigravity (CLI 1.5 or later: skills need 1.1.12, the `PreInvocation` hook needs 1.4.11). Some parts are shared, the rest has its own Antigravity file.
+
+| Part | Source | Antigravity target |
+|---|---|---|
+| Skills (shared, same files) | `Global/.claude/skills/` | `~/.gemini/config/skills/` |
+| Hook scripts (shared, `-Agent antigravity`) | `hooks/*.ps1` | `~/.gemini/config/hooks/` |
+| Global rules file | `Antigravity/.gemini/GEMINI.md` | `~/.gemini/GEMINI.md` |
+| Rules (`trigger: always_on` or `trigger: glob` + `globs: "a, b"`) | `Antigravity/.gemini/config/rules/` | `~/.gemini/config/rules/` |
+| Subagents (read-only tools, `commandExecutionPolicy: off`) | `Antigravity/.gemini/config/agents/` | `~/.gemini/config/agents/` |
+| Hook registration (`{{GEMINI_HOME}}` -> real path) | `Antigravity/.gemini/config/hooks.json` | `~/.gemini/config/hooks.json` |
+| `simple-english`, `controlled-czech`, `ponytail` | `~/.claude` (copied if not there) | `~/.gemini/config/skills/` |
+
+```text
+pwsh -NoProfile -File v4/Antigravity/install.ps1 [-GeminiHome <dir>]
+```
+
+The installer backs up `~/.gemini/config` and `GEMINI.md` first. It stops if `hooks.json` has hooks that are not from v4.
+
+When you change a rule or `CLAUDE.md`, change the Antigravity file in `Antigravity/.gemini/` too. Skills and hook scripts need no second change.
+
+The hooks share `hooks/agent-io.ps1`. It converts the Antigravity input (`toolCall`, `transcriptPath`, `workspacePaths`) and output:
+
+- Block: exit 0 with `{"decision": "deny", "reason": ...}` (not exit 2).
+- Build and validator errors: Antigravity ignores `PostToolUse` output. The hook writes the errors to `%TEMP%/v4-hook-feedback-<conversationId>.txt`. `antigravity-feedback.ps1` (`PreInvocation`) injects them before the next model call.
+- Playbook gate: Antigravity has no Skill tool. The agent reads `skills/<name>/SKILL.md` with `read_file`. The gate looks for that read, or for `/<name>` typed by the user.
+- Boot: Antigravity has no user-visible `SessionStart` message. The agent gets the `BOOT:` line and shows it in its first reply.
+- Project rules: Antigravity reads `AGENTS.md` or `GEMINI.md` in the repository, not `CLAUDE.md`. If the repository has only `CLAUDE.md`, the SessionStart hook gives its text to the agent.
+
+Tested on 2026-12-09 with CLI 1.5.27: an edit without a playbook is blocked, an edit after `vibe` is allowed, and a build error reaches the agent as `HOOK FEEDBACK`.
 ## Approval Markers
 
 The `pre-tool-guard` hook blocks these calls (exit 2) unless a one-shot marker exists:
@@ -141,7 +174,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `language-style.md` Caveman style | `steering-write/references/compression.md` | Kept |
 | Dependency lockdown | `CLAUDE.md` + `pre-tool-guard.ps1` | Now enforced by a hook |
 | Git checkpoints | `vibe` step 9, `spec` Phase 4, `tdd-task` step 10 | Kept |
-| Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept, exact text |
+| Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept. Agent-neutral text, Claude Code commands in brackets |
 | Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 | Kept as Definition of Done items |
 | Plugin delegation (§4.12) | Dropped | Main agent works directly |
 | Grill gate, 5 points | `grill` GRILL block + `pre-tool-guard.ps1` playbook gate | Kept. The block is mandatory output. A hook blocks edits until `vibe` or `spec` ran (added after two HEWA sessions skipped the procedure) |

@@ -1,0 +1,53 @@
+{
+  "v4-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{GEMINI_HOME}}/config/hooks/session-start-steering-index.ps1\" -Agent antigravity",
+        "timeout": 15
+      }
+    ]
+  },
+  "v4-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{GEMINI_HOME}}/config/hooks/pre-tool-guard.ps1\" -Agent antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "v4-post-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{GEMINI_HOME}}/config/hooks/validate-steering.ps1\" -Agent antigravity",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{GEMINI_HOME}}/config/hooks/post-edit-build.ps1\" -Agent antigravity",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  },
+  "v4-feedback": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{GEMINI_HOME}}/config/hooks/antigravity-feedback.ps1\" -Agent antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

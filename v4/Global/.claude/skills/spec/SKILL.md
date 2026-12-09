@@ -9,7 +9,7 @@ Prerequisite: `grill` is done and selected `spec`. Write all files with the `ste
 
 ## Phase 0: Reminder
 
-Show: `💡 Before Phase 1, run /model opus and /effort high or /effort xhigh in Claude Code.`
+Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (Claude Code: /model opus, /effort high or xhigh).`
 
 ## Phase 1: Requirements
 
@@ -23,7 +23,7 @@ Show: `💡 Before Phase 1, run /model opus and /effort high or /effort xhigh in
 1. Write `.specs/<feature>/design.md` from `references/design.md`.
 2. Each correctness property must trace to a requirement id.
 3. Halt. Wait for explicit approval.
-4. After approval, show: `💡 Spec design approved. Before Wave-based Task Planning, run /model sonnet and /effort medium in Claude Code.`
+4. After approval, show: `💡 Spec design approved. Before Wave-based Task Planning, switch to a standard model with medium reasoning (Claude Code: /model sonnet, /effort medium).`
 
 ## Phase 3: Tasks
 
@@ -31,7 +31,7 @@ Show: `💡 Before Phase 1, run /model opus and /effort high or /effort xhigh in
 2. Order waves by dependency: database -> backend -> integration/API -> UI.
 3. Give each sub-task one verification command.
 4. Halt. Wait for explicit approval.
-5. After approval, show: `💡 Task planning approved. Before the first TDD Wave, run /model sonnet and choose /effort medium or /effort low in Claude Code.`
+5. After approval, show: `💡 Task planning approved. Before the first TDD Wave, switch to a standard or fast model (Claude Code: /model sonnet, /effort medium or low).`
 
 ## Phase 4: Execution
 

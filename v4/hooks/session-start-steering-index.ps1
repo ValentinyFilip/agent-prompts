@@ -1,14 +1,9 @@
 # SessionStart hook: print the steering index and the local memory into the session context.
 # Output: steering files (no *.original.md) with description and applies_to,
 # full .agent-local/activeContext.md, open items of .agent-local/sessionProgress.md.
+param([string]$Agent = 'claude')
 $ErrorActionPreference = 'SilentlyContinue'
-
-$root = $env:CLAUDE_PROJECT_DIR
-if (-not $root -and [Console]::IsInputRedirected) {
-    $hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
-    $root = $hookInput.cwd
-}
-if (-not $root) { $root = (Get-Location).Path }
+. (Join-Path $PSScriptRoot 'agent-io.ps1')
 
 $out = New-Object System.Collections.Generic.List[string]
 $steering = Join-Path $root '.steering'
@@ -39,6 +34,11 @@ if (Test-Path $progress) {
     if ($open.Count) { $out.AddRange([string[]]$open) }
 }
 
+# Antigravity reads AGENTS.md or GEMINI.md in the repository, not CLAUDE.md. Give it the project CLAUDE.md if it has no own file.
+$projectRules = Join-Path $root 'CLAUDE.md'
+if ($isAgy -and (Test-Path $projectRules) -and -not (Test-Path (Join-Path $root 'AGENTS.md')) -and -not (Test-Path (Join-Path $root 'GEMINI.md'))) {
+    $out.Insert(0, "PROJECT RULES (CLAUDE.md):`n" + ((Get-Content $projectRules -Encoding UTF8) -join "`n"))
+}
 $text = $out -join "`n"
 # shortcut: hard cut at 9000 chars (context limit is 10000), upgrade to per-section budgets if it bites.
 if ($text.Length -gt 9000) { $text = $text.Substring(0, 9000) + "`n[TRUNCATED: read the files directly]" }
@@ -56,5 +56,11 @@ if ($text -like '*`[TRUNCATED*') {
 }
 
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
+if ($isAgy) {
+    # Antigravity has no user-visible SessionStart message. The agent gets the BOOT line and shows it as its first line.
+    $text = "$summary`nShow the BOOT line above to the user as the first line of your first reply.`n$text"
+    @{ injectSteps = @(@{ systemMessage = @{ systemMessage = $text } }) } | ConvertTo-Json -Depth 5 -Compress
+    exit 0
+}
 @{ systemMessage = $summary; hookSpecificOutput = @{ hookEventName = 'SessionStart'; additionalContext = $text } } | ConvertTo-Json -Depth 3 -Compress
 exit 0

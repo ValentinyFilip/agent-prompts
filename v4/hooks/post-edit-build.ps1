@@ -1,9 +1,10 @@
 # PostToolUse hook: after a *.cs edit, build the nearest project and report errors only.
-# Exit 2 sends the errors to Claude. A clean build prints nothing.
+# Send-Feedback (agent-io.ps1) sends the errors to the agent. A clean build prints nothing.
+param([string]$Agent = 'claude')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'agent-io.ps1')
 
-$hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
-$path = $hookInput.tool_input.file_path
+$path = $ti.file_path
 if (-not $path -or $path -notlike '*.cs') { exit 0 }
 
 $dir = Split-Path ([IO.Path]::GetFullPath($path)) -Parent
@@ -21,6 +22,4 @@ $log = & dotnet build $project.FullName -nologo -v q -clp:ErrorsOnly 2>&1
 if ($LASTEXITCODE -eq 0) { exit 0 }
 $errors = @($log | ForEach-Object { "$_" } | Where-Object { $_ -match ': error ' } | Select-Object -Unique -First 30)
 if (-not $errors.Count) { $errors = @($log | Select-Object -Last 20) }
-[Console]::Error.WriteLine("BUILD FAILED: $($project.Name)")
-$errors | ForEach-Object { [Console]::Error.WriteLine($_) }
-exit 2
+Send-Feedback (@("BUILD FAILED: $($project.Name)") + $errors)

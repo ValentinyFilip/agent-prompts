@@ -1,22 +1,16 @@
 # PreToolUse hook: block .steering/.specs writes and package installs without a one-shot approval marker.
 # The user creates an empty marker file: .agent-local/approve-steering or .agent-local/approve-install.
 # CLI: `! touch <marker>` (a ! command fires no hook). Desktop app: own terminal or File Explorer (! does not run there).
-# The hook deletes the marker on use and blocks the agent from creating one. Exit 2 blocks the tool call and sends stderr to Claude.
+# The hook deletes the marker on use and blocks the agent from creating one. Block() is in agent-io.ps1.
+param([string]$Agent = 'claude')
 $ErrorActionPreference = 'Stop'
-
-$hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
-$root = $env:CLAUDE_PROJECT_DIR
-if (-not $root) { $root = $hookInput.cwd }
-if (-not $root) { $root = (Get-Location).Path }
-$tool = $hookInput.tool_name
-$ti = $hookInput.tool_input
-
-function Block($msg) { [Console]::Error.WriteLine($msg); exit 2 }
+. (Join-Path $PSScriptRoot 'agent-io.ps1')
 
 function Use-Marker($name, $what) {
     $marker = Join-Path $root ".agent-local/$name"
     if (Test-Path $marker) { Remove-Item $marker -Force; exit 0 }
-    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. After the user approves, the user creates the empty file $marker. CLI: ! touch .agent-local/$name. Desktop app: own terminal or File Explorer (! does not run there). Then retry."
+    $how = if ($isAgy) { 'The user creates it in a terminal or File Explorer.' } else { "CLI: ! touch .agent-local/$name. Desktop app: own terminal or File Explorer (! does not run there)." }
+    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. After the user approves, the user creates the empty file $marker. $how Then retry."
 }
 
 $guardedPath = '(^|[\\/])\.(steering|specs)([\\/]|$)'
@@ -26,11 +20,8 @@ $markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)$'
 # grill alone does not count: it ends by invoking vibe or spec.
 # Fails open when the transcript is missing. An escaped mention (\"skill\") in text does not match.
 function Test-PlaybookStarted {
-    $tp = $hookInput.transcript_path
-    if (-not $tp -or -not (Test-Path -LiteralPath $tp)) { return $true }
-    $text = [IO.File]::ReadAllText($tp)
-    $work = '(vibe|spec|tdd-task|steering-write)'
-    ($text -match "`"skill`"\s*:\s*`"(?:[^`"]*[:/])?$work`"") -or ($text -match "<command-name>/$work</command-name>")
+    if (-not $transcript -or -not (Test-Path -LiteralPath $transcript)) { return $true }
+    Test-SkillUsed ([IO.File]::ReadAllText($transcript)) '(vibe|spec|tdd-task|steering-write)'
 }
 
 if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {

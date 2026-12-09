@@ -55,7 +55,7 @@ Ticking `- [ ]` to `- [x]` in `tasks.md` / `tasks.original.md` after a verified 
 
 ## Audit (report only)
 
-1. Run `python ~/.claude/skills/steering-write/scripts/validate_frontmatter.py --all <repo-root>`.
+1. Run `python <this skill folder>/scripts/validate_frontmatter.py --all <repo-root>`.
 2. Report PASS/FAIL per file or pair as a table. Do not fix anything during an audit.
 3. Flag noncanonical paths from `references/path-mapping.md`.
 

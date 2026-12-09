@@ -8,7 +8,7 @@ description: Use at the start of every task, before the first edit, plan documen
 ## Steps
 
 0. If no language skill ran in this session, invoke one now: `controlled-czech:controlled-czech` if the user writes Czech, otherwise `simple-english`.
-1. Read the steering index that the SessionStart hook printed. If it is not in context, run `~/.claude/hooks/session-start-steering-index.ps1`.
+1. Read the steering index that the SessionStart hook printed. If it is not in context, run `session-start-steering-index.ps1` from the hooks folder (`~/.claude/hooks/` or `~/.gemini/config/hooks/`).
 2. Identify the target sub-project(s) of the request.
 3. Select steering files. Read a file only if one is true:
    - It is `vision.md`. It outranks the other steering files.

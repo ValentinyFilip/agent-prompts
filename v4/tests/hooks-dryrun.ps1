@@ -17,12 +17,12 @@ Set-Content "$root/app/Ok.cs" 'namespace App; public static class Ok { public st
 $script:failed = 0
 function P($rel) { (Join-Path $root $rel).Replace('\', '/') }
 function Mark($name) { New-Item -ItemType File "$root/.agent-local/$name" -Force | Out-Null }
-function Run($hook, $expect, $label, $obj, $projectDir = $root) {
-    $env:CLAUDE_PROJECT_DIR = $projectDir
-    $json = $obj | ConvertTo-Json -Depth 5 -Compress
-    $out = @($json | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks $hook) 2>&1)
+function Run($hook, $expect, $label, $obj, $projectDir = $root, $agent = 'claude') {
+    $env:CLAUDE_PROJECT_DIR = if ($agent -eq 'claude') { $projectDir } else { '' }
+    $json = $obj | ConvertTo-Json -Depth 6 -Compress
+    $out = @($json | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks $hook) -Agent $agent 2>&1)
     $code = $LASTEXITCODE
-    $got = if ($code -eq 2) { 'block' } elseif ($code -eq 0 -and ($out -join '') -match '"permissionDecision":"ask"') { 'ask' } elseif ($code -eq 0) { 'allow' } else { "exit $code" }
+    $got = if ($code -eq 2 -or ($code -eq 0 -and ($out -join '') -match '"decision":"deny"')) { 'block' } elseif ($code -eq 0 -and ($out -join '') -match '"permissionDecision":"ask"') { 'ask' } elseif ($code -eq 0) { 'allow' } else { "exit $code" }
     $ok = $got -eq $expect
     if (-not $ok) { $script:failed++ }
     '{0} {1,-34} {2,-5} (want {3,-5}) {4}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $hook, $got, $expect, $label
@@ -84,6 +84,36 @@ Shell 'block' 'touch .agent-local/approve-install'
 Shell 'block' 'ls | tee .specs/f/out.md'
 Mark 'approve-install'
 Shell 'allow' 'pip install requests   (with marker, consumed)'
+
+'## antigravity (stdin toolCall/transcriptPath/workspacePaths, deny via JSON, feedback via PreInvocation)'
+$conv = 'dryrun-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+function Agy($hook, $expect, $label, $name, $toolArgs, $tp = $agyVibe) {
+    Run $hook $expect "agy: $label" @{ hookEventName = 'PreToolUse'; conversationId = $conv; workspacePaths = @($root); transcriptPath = $tp; toolCall = @{ name = $name; args = $toolArgs } } $root 'antigravity'
+}
+$skillPath = '\"C:\\\\Users\\\\u\\\\.gemini\\\\config\\\\skills\\\\vibe\\\\SKILL.md\"'
+$agyVibe = Transcript 'agy-vibe' ('{"step_index":5,"source":"MODEL","type":"PLANNER_RESPONSE","tool_calls":[{"name":"view_file","args":{"AbsolutePath":"' + $skillPath + '"}}]}')
+$agyListed = Transcript 'agy-listed' ('{"step_index":1,"source":"SYSTEM","type":"GENERIC","content":"skills: C:\\Users\\u\\.gemini\\config\\skills\\vibe\\SKILL.md"}')
+Set-Content "$root/CLAUDE.md" 'Project fact: demo.'
+Run 'session-start-steering-index.ps1' 'allow' 'agy: injectSteps with BOOT line + project CLAUDE.md' @{ hookEventName = 'SessionStart'; conversationId = $conv; workspacePaths = @($root) } $root 'antigravity'
+$ctx = '{"hookEventName":"SessionStart","workspacePaths":["' + $root.Replace('\', '\\') + '"]}' | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks 'session-start-steering-index.ps1') -Agent antigravity
+$ok = ($ctx -join '') -match 'PROJECT RULES \(CLAUDE.md\):\\nProject fact: demo.'; if (-not $ok) { $script:failed++ }
+"$(if ($ok) { 'PASS' } else { 'FAIL' }) agy: project CLAUDE.md injected"
+Remove-Item "$root/CLAUDE.md"
+Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, vibe SKILL.md read' 'write_file' @{ TargetFile = (P 'app/X.cs') }
+Agy 'pre-tool-guard.ps1' 'block' 'write_file source, skill only listed in system prompt' 'write_file' @{ TargetFile = (P 'app/X.cs') } $agyListed
+Agy 'pre-tool-guard.ps1' 'block' 'replace_file_content .steering (JSON-encoded path)' 'replace_file_content' @{ TargetFile = '"' + (P '.steering/tech.md') + '"'; TargetContent = 'a'; ReplacementContent = 'b' }
+Agy 'pre-tool-guard.ps1' 'block' 'write_file .steering (CLI 1.5 Path key)' 'write_file' @{ Path = '"' + (P '.steering/tech.md') + '"'; Content = 'x' }
+Agy 'pre-tool-guard.ps1' 'allow' 'edit_file tasks.md tick (Path/Target/Replacement)' 'edit_file' @{ Path = (P '.specs/f/tasks.md'); Target = '- [ ] 1.1 Add table'; Replacement = '- [x] 1.1 Add table' }
+Agy 'pre-tool-guard.ps1' 'block' 'run_command pip install' 'run_command' @{ CommandLine = '"pip install requests"' }
+Agy 'pre-tool-guard.ps1' 'allow' 'run_command git status' 'run_command' @{ CommandLine = 'git status' }
+Agy 'pre-tool-guard.ps1' 'allow' 'read_file ignored' 'read_file' @{ file_path = (P '.steering/tech.md') }
+Set-Content "$root/.steering/bad.md" "---`nid: `"Bad_Id`"`n---"
+Run 'validate-steering.ps1' 'allow' 'agy: invalid steering -> feedback file, exit 0' @{ hookEventName = 'PostToolUse'; conversationId = $conv; workspacePaths = @($root); toolCall = @{ name = 'write_file'; args = @{ TargetFile = (P '.steering/bad.md') } } } $root 'antigravity'
+$fb = Join-Path ([IO.Path]::GetTempPath()) "v4-hook-feedback-$conv.txt"
+"       feedback file written: $(Test-Path $fb)"
+Run 'antigravity-feedback.ps1' 'allow' 'agy: PreInvocation injects feedback' @{ hookEventName = 'PreInvocation'; conversationId = $conv } $root 'antigravity'
+$ok = -not (Test-Path $fb); if (-not $ok) { $script:failed++ }
+"$(if ($ok) { 'PASS' } else { 'FAIL' }) feedback file cleared after injection"
 
 '## validate-steering'
 Run 'validate-steering.ps1' 'allow' 'valid steering file' @{ tool_name = 'Write'; tool_input = @{ file_path = (P '.steering/tech.md') } }

@@ -7,6 +7,8 @@ agent: reviewer
 
 # Review
 
+If this skill does not already run in a subagent (Antigravity ignores `context: fork`), run it in the `reviewer` subagent. Give the subagent the target and the `git diff` output: it cannot run commands there.
+
 Target: `$ARGUMENTS`. If empty, review the uncommitted diff (`git diff HEAD`).
 
 ## Steps

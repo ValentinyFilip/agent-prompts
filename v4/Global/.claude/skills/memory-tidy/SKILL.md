@@ -14,7 +14,7 @@ Keeps `.agent-local/activeContext.md` and `.agent-local/sessionProgress.md` smal
 3. Move the done items of `sessionProgress.md` with the script:
 
    ```bash
-   python ~/.claude/skills/memory-tidy/scripts/archive_done.py .agent-local/sessionProgress.md .agent-local/archive/<YYYY-MM-DD>/sessionProgress.md
+   python <this skill folder>/scripts/archive_done.py .agent-local/sessionProgress.md .agent-local/archive/<YYYY-MM-DD>/sessionProgress.md
    ```
 
 4. Read the rest of `sessionProgress.md`. Find sections that contain only closed work: no open item, no "Next" or "Blocked" text that still applies. If you are not sure that a section is closed, keep it.
