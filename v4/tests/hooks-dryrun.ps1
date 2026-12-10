@@ -92,6 +92,7 @@ function Agy($hook, $expect, $label, $name, $toolArgs, $tp = $agyVibe) {
 }
 $skillPath = '\"C:\\\\Users\\\\u\\\\.gemini\\\\config\\\\skills\\\\vibe\\\\SKILL.md\"'
 $agyVibe = Transcript 'agy-vibe' ('{"step_index":5,"source":"MODEL","type":"PLANNER_RESPONSE","tool_calls":[{"name":"view_file","args":{"AbsolutePath":"' + $skillPath + '"}}]}')
+$agyViewResult = Transcript 'agy-view-result' '{"step_index":4,"source":"MODEL","type":"VIEW_FILE","status":"DONE","content":"Created At: x\nFile Path: `file:///C:/Users/u/.gemini/config/skills/vibe/SKILL.md`\nTotal Lines: 37"}'
 $agyListed = Transcript 'agy-listed' ('{"step_index":1,"source":"SYSTEM","type":"GENERIC","content":"skills: C:\\Users\\u\\.gemini\\config\\skills\\vibe\\SKILL.md"}')
 Set-Content "$root/CLAUDE.md" 'Project fact: demo.'
 Run 'session-start-steering-index.ps1' 'allow' 'agy: injectSteps with BOOT line + project CLAUDE.md' @{ hookEventName = 'SessionStart'; conversationId = $conv; workspacePaths = @($root) } $root 'antigravity'
@@ -101,6 +102,7 @@ $ok = ($ctx -join '') -match 'PROJECT RULES \(CLAUDE.md\):\\nProject fact: demo.
 Remove-Item "$root/CLAUDE.md"
 Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, vibe SKILL.md read' 'write_file' @{ TargetFile = (P 'app/X.cs') }
 Agy 'pre-tool-guard.ps1' 'block' 'write_file source, skill only listed in system prompt' 'write_file' @{ TargetFile = (P 'app/X.cs') } $agyListed
+Agy 'pre-tool-guard.ps1' 'allow' 'replace_file_content, only VIEW_FILE result of vibe (Air)' 'replace_file_content' @{ TargetFile = (P 'app/X.cs') } $agyViewResult
 # A running agent keeps its transcript open for writing. The guard must still read it.
 $lock = [IO.File]::Open($agyVibe, 'Open', 'ReadWrite', 'Read')
 Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, transcript open for writing' 'write_file' @{ TargetFile = (P 'app/X.cs') }

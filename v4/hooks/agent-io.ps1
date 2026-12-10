@@ -61,9 +61,11 @@ function Send-Feedback([string[]]$lines) {
 function Get-FeedbackFile { Join-Path ([IO.Path]::GetTempPath()) "v4-hook-feedback-$($hookInput.conversationId).txt" }
 
 # Antigravity: a transcript line that reads a SKILL.md with a file tool, or the user's /<skill> command.
+# The VIEW_FILE result line is written at once. The tool_calls line can come later (Air/ACP writes it out of order).
 function Test-SkillUsed([string]$text, [string]$namesRegex) {
     if ($isAgy) {
-        return ($text -match "`"name`":`"(view_file|read_file)`",`"args`":\{[^}]*skills[\\/]+$namesRegex[\\/]+SKILL\.md") -or
+        return ($text -match "`"type`":`"VIEW_FILE`"[^\r\n]*?File Path: ``?file:///[^``\r\n]*?skills[\\/]+$namesRegex[\\/]+SKILL\.md") -or
+               ($text -match "`"name`":`"(view_file|read_file)`",`"args`":\{[^}]*skills[\\/]+$namesRegex[\\/]+SKILL\.md") -or
                ($text -match "`"source`":`"USER[A-Z_]*`"[^\r\n]*?`"content`":`"\s*/$namesRegex\b") -or
                ([string]$hookInput.lastUserInput -match "^\s*/$namesRegex\b")
     }
