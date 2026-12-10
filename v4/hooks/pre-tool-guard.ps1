@@ -21,7 +21,12 @@ $markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)$'
 # Fails open when the transcript is missing. An escaped mention (\"skill\") in text does not match.
 function Test-PlaybookStarted {
     if (-not $transcript -or -not (Test-Path -LiteralPath $transcript)) { return $true }
-    Test-SkillUsed ([IO.File]::ReadAllText($transcript)) '(vibe|spec|tdd-task|steering-write)'
+    # The running agent keeps the transcript open for writing (Antigravity in Air): share ReadWrite, or the open fails.
+    try {
+        $fs = [IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite, Delete')
+        try { $text = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
+    } catch { return $true }
+    Test-SkillUsed $text '(vibe|spec|tdd-task|steering-write)'
 }
 
 if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {

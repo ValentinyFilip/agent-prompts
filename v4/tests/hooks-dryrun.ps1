@@ -101,6 +101,13 @@ $ok = ($ctx -join '') -match 'PROJECT RULES \(CLAUDE.md\):\\nProject fact: demo.
 Remove-Item "$root/CLAUDE.md"
 Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, vibe SKILL.md read' 'write_file' @{ TargetFile = (P 'app/X.cs') }
 Agy 'pre-tool-guard.ps1' 'block' 'write_file source, skill only listed in system prompt' 'write_file' @{ TargetFile = (P 'app/X.cs') } $agyListed
+# A running agent keeps its transcript open for writing. The guard must still read it.
+$lock = [IO.File]::Open($agyVibe, 'Open', 'ReadWrite', 'Read')
+Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, transcript open for writing' 'write_file' @{ TargetFile = (P 'app/X.cs') }
+$lock.Dispose()
+$lock = [IO.File]::Open($agyListed, 'Open', 'ReadWrite', 'Read')
+Agy 'pre-tool-guard.ps1' 'block' 'write_file source, no playbook, transcript open for writing' 'write_file' @{ TargetFile = (P 'app/X.cs') } $agyListed
+$lock.Dispose()
 Agy 'pre-tool-guard.ps1' 'block' 'replace_file_content .steering (JSON-encoded path)' 'replace_file_content' @{ TargetFile = '"' + (P '.steering/tech.md') + '"'; TargetContent = 'a'; ReplacementContent = 'b' }
 Agy 'pre-tool-guard.ps1' 'block' 'write_file .steering (CLI 1.5 Path key)' 'write_file' @{ Path = '"' + (P '.steering/tech.md') + '"'; Content = 'x' }
 Agy 'pre-tool-guard.ps1' 'allow' 'edit_file tasks.md tick (Path/Target/Replacement)' 'edit_file' @{ Path = (P '.specs/f/tasks.md'); Target = '- [ ] 1.1 Add table'; Replacement = '- [x] 1.1 Add table' }
