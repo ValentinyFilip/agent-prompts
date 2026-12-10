@@ -103,6 +103,13 @@ Remove-Item "$root/CLAUDE.md"
 Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, vibe SKILL.md read' 'write_file' @{ TargetFile = (P 'app/X.cs') }
 Agy 'pre-tool-guard.ps1' 'block' 'write_file source, skill only listed in system prompt' 'write_file' @{ TargetFile = (P 'app/X.cs') } $agyListed
 Agy 'pre-tool-guard.ps1' 'allow' 'replace_file_content, only VIEW_FILE result of vibe (Air)' 'replace_file_content' @{ TargetFile = (P 'app/X.cs') } $agyViewResult
+# Air (ACP) sends conversations\<id>.db as transcriptPath. The guard must read brain\<id>\...\transcript.jsonl.
+New-Item -ItemType Directory -Force "$root/acp/conversations", "$root/acp/brain/$conv/.system_generated/logs" | Out-Null
+Set-Content "$root/acp/conversations/$conv.db" 'binary'
+Copy-Item $agyViewResult "$root/acp/brain/$conv/.system_generated/logs/transcript.jsonl"
+Agy 'pre-tool-guard.ps1' 'allow' 'edit_file, transcriptPath is the ACP .db, vibe read in brain jsonl' 'edit_file' @{ TargetFile = (P 'app/X.cs') } "$root/acp/conversations/$conv.db"
+Copy-Item $agyListed "$root/acp/brain/$conv/.system_generated/logs/transcript.jsonl" -Force
+Agy 'pre-tool-guard.ps1' 'block' 'edit_file, transcriptPath is the ACP .db, no playbook in brain jsonl' 'edit_file' @{ TargetFile = (P 'app/X.cs') } "$root/acp/conversations/$conv.db"
 # A running agent keeps its transcript open for writing. The guard must still read it.
 $lock = [IO.File]::Open($agyVibe, 'Open', 'ReadWrite', 'Read')
 Agy 'pre-tool-guard.ps1' 'allow' 'write_file source, transcript open for writing' 'write_file' @{ TargetFile = (P 'app/X.cs') }

@@ -96,7 +96,7 @@ The hooks share `hooks/agent-io.ps1`. It converts the Antigravity input (`toolCa
 
 - Block: exit 0 with `{"decision": "deny", "reason": ...}` (not exit 2).
 - Build and validator errors: Antigravity ignores `PostToolUse` output. The hook writes the errors to `%TEMP%/v4-hook-feedback-<conversationId>.txt`. `antigravity-feedback.ps1` (`PreInvocation`) injects them before the next model call.
-- Playbook gate: Antigravity has no Skill tool. The agent reads `skills/<name>/SKILL.md` with `read_file`. The gate looks for that read, or for `/<name>` typed by the user.
+- Playbook gate: Antigravity has no Skill tool. The agent reads `skills/<name>/SKILL.md` with `read_file` or `view_file`. The gate looks for that read, or for `/<name>` typed by the user. In JetBrains Air (ACP), `transcriptPath` is the conversation database `conversations/<id>.db`. The hook then reads `brain/<id>/.system_generated/logs/transcript.jsonl`.
 - Boot: Antigravity has no user-visible `SessionStart` message. The agent gets the `BOOT:` line and shows it in its first reply.
 - Project rules: Antigravity reads `AGENTS.md` or `GEMINI.md` in the repository, not `CLAUDE.md`. If the repository has only `CLAUDE.md`, the SessionStart hook gives its text to the agent.
 

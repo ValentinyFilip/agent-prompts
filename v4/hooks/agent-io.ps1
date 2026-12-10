@@ -31,6 +31,10 @@ if ($isAgy) {
         new_string = Get-ArgValue $a 'Replacement', 'ReplacementContent', 'new_string'
     }
     $transcript = $hookInput.transcriptPath
+    # Air (ACP) sends the conversation database (conversations\<id>.db). The text transcript is in brain\<id>\.system_generated\logs.
+    if ($transcript -and $transcript -notlike '*.jsonl' -and $hookInput.conversationId) {
+        $transcript = Join-Path (Split-Path (Split-Path $transcript)) "brain\$($hookInput.conversationId)\.system_generated\logs\transcript.jsonl"
+    }
     $root = @($hookInput.workspacePaths)[0]
     if (-not $root) { $root = $hookInput.cwd }
 } else {
