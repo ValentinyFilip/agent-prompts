@@ -21,6 +21,7 @@ Input: one sub-task id from `.specs/<feature>/tasks.md`. Read its correctness pr
 5. Refactor:
    1. Clean up only the code of this sub-task. Obey `rules/lang-*.md` and steering.
    2. Run the sub-task verification command and the neighboring tests. No regressions.
+   3. If the sub-task adds or changes a database query that the tests do not run against a real database, run it read-only with `db-query` on a test or development database. If an old implementation exists, compare the results with it.
 6. If one error survives three fix attempts, stop and ask the user (Rule of 3).
 7. Tick the sub-task `[x]` in `tasks.md` right after verification passes. In dual-file mode, tick the same line in `tasks.original.md`. This tick needs no approval marker: see `steering-write`.
 8. Update `.agent-local/sessionProgress.md` in Caveman shorthand.
@@ -31,6 +32,7 @@ Input: one sub-task id from `.specs/<feature>/tasks.md`. Read its correctness pr
 
 - [ ] The test failed before the change and passes after it.
 - [ ] Verification command of the sub-task passed. Output available.
+- [ ] Each new or changed database query ran on a test or development database, or the reply says why not.
 - [ ] No unrelated file changed.
 - [ ] Checkbox ticked in `tasks.md` (and `tasks.original.md` in dual-file mode).
 - [ ] `.agent-local/sessionProgress.md` updated.

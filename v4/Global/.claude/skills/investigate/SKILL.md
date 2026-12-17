@@ -16,9 +16,10 @@ description: Use to locate code, answer "where is X", or map a codebase area bef
 4. Use `Grep`, `Glob`, or targeted `Read` only if:
    - the semantic tools are absent, return an error, or return zero results, or
    - the file is not C# (`.json`, `.yml`, `.md`, `.ps1`, and more).
-5. Read only the parts of a file you need. Do not dump whole files into context.
-6. If the search needs more than ~15 files to read, delegate to the `explorer` agent and ask for a summary in the `file:line — symbol — note` format. Otherwise search directly. Give the agent one question and the known scope.
-7. Stop when the question is answered. No fixes, no design, no opinions.
+5. If the question is about a database (table, column, join, data shape), code and steering are not proof. Read the schema or sample rows with the `db-query` skill on a test or development database. Never guess a table or column name.
+6. Read only the parts of a file you need. Do not dump whole files into context.
+7. If the search needs more than ~15 files to read, delegate to the `explorer` agent and ask for a summary in the `file:line — symbol — note` format. Otherwise search directly. Give the agent one question and the known scope.
+8. Stop when the question is answered. No fixes, no design, no opinions.
 
 ## Output
 

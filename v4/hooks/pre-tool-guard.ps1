@@ -1,20 +1,58 @@
-# PreToolUse hook: block .steering/.specs writes and package installs without a one-shot approval marker.
+# PreToolUse hook: block .steering/.specs writes and package installs without an approval marker.
 # The user creates an empty marker file: .agent-local/approve-steering or .agent-local/approve-install.
 # CLI: `! touch <marker>` (a ! command fires no hook). Desktop app: own terminal or File Explorer (! does not run there).
-# The hook deletes the marker on use and blocks the agent from creating one. Block() is in agent-io.ps1.
+# approve-install: one-shot. approve-steering: approves one document for 30 minutes ($grantMinutes). The document is
+# <base>.md and <base>.original.md (dual-file pair), so the original, its compressed copy, and validator fixes need one marker.
+# The hook deletes the marker on use and blocks the agent from creating a marker or the grant file. Block() is in agent-io.ps1.
 param([string]$Agent = 'claude')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'agent-io.ps1')
 
+$grantMinutes = 30
+$grantFile = Join-Path $root '.agent-local/approve-steering.granted'
+
+function Get-MarkerHelp($name) {
+    $marker = Join-Path $root ".agent-local/$name"
+    $how = if ($isAgy) { 'The user creates it in a terminal or File Explorer.' } else { "CLI: ! touch .agent-local/$name. Desktop app: own terminal or File Explorer (! does not run there)." }
+    # A git worktree outside the session root still uses the marker in the session root.
+    "After the user approves, the user creates the empty file $marker (session root, also for a git worktree). $how Then retry."
+}
+
 function Use-Marker($name, $what) {
     $marker = Join-Path $root ".agent-local/$name"
-    if (Test-Path $marker) { Remove-Item $marker -Force; exit 0 }
-    $how = if ($isAgy) { 'The user creates it in a terminal or File Explorer.' } else { "CLI: ! touch .agent-local/$name. Desktop app: own terminal or File Explorer (! does not run there)." }
-    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. After the user approves, the user creates the empty file $marker. $how Then retry."
+    # return, not exit: the next segments of a shell command still need their checks.
+    if (Test-Path $marker) { Remove-Item $marker -Force; return }
+    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. $(Get-MarkerHelp $name)"
+}
+
+# One approval covers one document: <base>.md and <base>.original.md have the same key.
+function Get-DocKey([string]$p) {
+    if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $root $p }
+    (([IO.Path]::GetFullPath($p) -replace '\\', '/') -replace '(\.original)?\.md$', '').ToLowerInvariant()
+}
+
+function Use-SteeringApproval([string]$p, $what) {
+    $key = Get-DocKey $p
+    $marker = Join-Path $root '.agent-local/approve-steering'
+    if (Test-Path $marker) {
+        Remove-Item $marker -Force
+        Set-Content -LiteralPath $grantFile -Value @([DateTime]::UtcNow.Ticks, $key) -Encoding UTF8
+        return
+    }
+    if (Test-Path -LiteralPath $grantFile) {
+        # A damaged grant file counts as no grant. An exception here would end the hook with exit 1, which allows the call.
+        try {
+            $grant = @(Get-Content -LiteralPath $grantFile -Encoding UTF8)
+            $age = [TimeSpan]::FromTicks([DateTime]::UtcNow.Ticks - [long]$grant[0])
+            $granted = $grant.Count -ge 2 -and $grant[1] -eq $key -and $age.TotalMinutes -lt $grantMinutes
+        } catch { $granted = $false }
+        if ($granted) { return }
+    }
+    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. One approval covers this document and its .original.md pair for $grantMinutes minutes. $(Get-MarkerHelp 'approve-steering')"
 }
 
 $guardedPath = '(^|[\\/])\.(steering|specs)([\\/]|$)'
-$markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)$'
+$markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)(\.granted)?$'
 
 # Playbook gate: true if this session already invoked a work playbook (Skill tool or /command).
 # grill alone does not count: it ends by invoking vibe or spec.
@@ -39,7 +77,7 @@ if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {
     # A tasks checkbox tick ([ ] -> [x]) after a verified sub-task needs no approval.
     if ($tool -eq 'Edit' -and (Split-Path $path -Leaf) -like 'tasks*.md' -and $ti.old_string -ne $ti.new_string -and
         ($ti.old_string -replace '\[ \]', '[x]') -ceq $ti.new_string) { exit 0 }
-    Use-Marker 'approve-steering' "Write to $path"
+    Use-SteeringApproval $path "Write to $path"
 }
 
 if ($tool -notin 'Bash', 'PowerShell') { exit 0 }
@@ -76,7 +114,7 @@ foreach ($seg in $segments) {
     }
     foreach ($t in $targets) {
         if ((Unquote $t) -match $markerPath) { Block 'BLOCKED: only the user creates or changes approval markers.' }
-        if (Test-Guarded $t) { Use-Marker 'approve-steering' "Shell write to $(Unquote $t)" }
+        if (Test-Guarded $t) { Use-SteeringApproval (Unquote $t) "Shell write to $(Unquote $t)" }
     }
 }
 exit 0

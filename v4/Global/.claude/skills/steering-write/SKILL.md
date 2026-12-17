@@ -44,10 +44,10 @@ last_updated: "YYYY-MM-DD"
 7. After approval, ask the user to create the empty marker file `.agent-local/approve-steering`:
    - CLI: `! touch .agent-local/approve-steering`.
    - Desktop app: in their own terminal or File Explorer. `!` does not run a command there.
-   Never create the marker yourself. The `pre-tool-guard` hook blocks the write without the marker and deletes the marker after one write. Each file needs its own marker.
-8. Write the file. Dual-file: write `<base>.original.md` only.
-9. Dual-file, after the original is approved and written: generate `<base>.md` per `references/compression.md` (one more marker).
-10. The `validate-steering` hook runs the validator after each write. Fix every error it reports.
+   - Give the marker path from the hook message. It is in the session root, also when you write in a git worktree.
+   Never create the marker yourself. One marker approves one document for 30 minutes: `<base>.md`, `<base>.original.md`, and your fixes after validator errors. The `pre-tool-guard` hook deletes the marker at the first write and keeps the approval in `.agent-local/approve-steering.granted`. A different document needs a new marker.
+8. Write the file. Dual-file: write `<base>.original.md`, then at once generate `<base>.md` per `references/compression.md`. One approval covers both files.
+9. The `validate-steering` hook runs the validator after each write. Fix every error it reports.
 
 ## Exception: Checkbox Tick
 

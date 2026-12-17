@@ -18,6 +18,7 @@ description: Use at the start of every task, before the first edit, plan documen
 4. If `applies_to` or `description` in the index does not decide it, read the frontmatter only.
 5. Read the selected files. In dual-file mode (`.steering/.dual-file` exists), read only the compressed `*.md`, never `*.original.md`.
 6. If you must read code to answer Scope, invoke `investigate` now. Read only what Scope needs. Do not edit files and do not query databases before step 7.
+   If the task depends on database facts (tables, columns, joins, data shape), add a step to Ownership: read them with `db-query` on a test or development database. The user approves it with the answers to the GRILL block, so the work does not stop for it later.
 7. Show this block to the user. Write it in the language of the user. Do not skip it.
 
    ```text

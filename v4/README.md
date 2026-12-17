@@ -129,7 +129,7 @@ The uploaded skill is a copy. After you change `helpdesk-reply` in this reposito
 
 ## Approval Markers
 
-The `pre-tool-guard` hook blocks these calls (exit 2) unless a one-shot marker exists:
+The `pre-tool-guard` hook blocks these calls (exit 2) unless a marker exists:
 
 - a write to `.steering/` or `.specs/` by a file tool, or by a shell command whose write target is in these folders: marker `.agent-local/approve-steering`;
 - an installer command at the start of a command segment: marker `.agent-local/approve-install`.
@@ -139,7 +139,9 @@ The agent halts and asks. After you approve, create the empty marker file in the
 - CLI: type `! touch .agent-local/approve-steering` in the Claude Code prompt.
 - Desktop app (Code tab): use your own terminal or File Explorer. In the desktop app, `!` does not run a shell command. The text goes to the agent as a chat message.
 
-The hook deletes the marker after one use. The hook blocks the agent from creating a marker itself. A checkbox tick (`- [ ]` to `- [x]`) in `tasks*.md` needs no marker.
+The marker is in the session root (the folder where the session started), also when the agent writes in a git worktree.
+
+`approve-install` is one-shot. `approve-steering` approves one document for 30 minutes: the hook deletes the marker at the first write and writes the approved document to `.agent-local/approve-steering.granted`. In this time, the agent can write the same document again (fixes after validator errors) and its dual-file pair (`<base>.original.md` and the compressed `<base>.md`). A different document needs a new marker. The hook blocks the agent from creating a marker or the grant file. A checkbox tick (`- [ ]` to `- [x]`) in `tasks*.md` needs no marker.
 
 Tested on 2026-12-07:
 
@@ -165,7 +167,7 @@ By default v4 writes one normal Markdown file per steering or spec document. If 
 | | Single-file (default) | Dual-file |
 |---|---|---|
 | Tokens per read | Full prose | Fewer (Caveman prose), not measured |
-| Write cost | One write, one approval | Two writes, two approvals, a compression step |
+| Write cost | One write, one approval | Two writes, one approval, a compression step |
 | Drift risk | None | Compression can drop or change a fact. The validator checks only frontmatter parity, not facts. |
 | Human review | The file the agent reads | The original, not the file the agent reads |
 

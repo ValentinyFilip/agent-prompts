@@ -42,6 +42,18 @@ FileTool 'block' 'Write .steering without marker (Windows path)' 'Write' @{ file
 Mark 'approve-steering'
 FileTool 'allow' 'Write .steering with marker (consumed)' 'Write' @{ file_path = (P '.steering/tech.md') }
 "       marker left after use: $(Test-Path "$root/.agent-local/approve-steering")"
+FileTool 'allow' 'Write same document again (grant, validator fix)' 'Write' @{ file_path = (P '.steering/tech.md') }
+FileTool 'allow' 'Write .original.md pair (grant)' 'Write' @{ file_path = (P '.steering/tech.original.md') }
+Shell 'allow' 'echo x > .steering/tech.md   (grant, relative path)'
+FileTool 'block' 'Write other document during grant' 'Write' @{ file_path = (P '.steering/other.md') }
+FileTool 'block' 'Write grant file' 'Write' @{ file_path = (P '.agent-local/approve-steering.granted') }
+Shell 'block' 'touch .agent-local/approve-steering.granted'
+Shell 'block' 'echo x > .steering/tech.md && pip install requests   (grant does not skip the next segment)'
+Set-Content "$root/.agent-local/approve-steering.granted" @(([DateTime]::UtcNow.AddMinutes(-31)).Ticks, ((Join-Path $root '.steering/tech') -replace '\\', '/').ToLowerInvariant())
+FileTool 'block' 'Write same document after grant expired' 'Write' @{ file_path = (P '.steering/tech.md') }
+Set-Content "$root/.agent-local/approve-steering.granted" 'damaged'
+FileTool 'block' 'Write .steering, damaged grant file' 'Write' @{ file_path = (P '.steering/tech.md') }
+Remove-Item "$root/.agent-local/approve-steering.granted"
 FileTool 'allow' 'Edit tasks.md tick [ ] -> [x]' 'Edit' @{ file_path = (P '.specs/f/tasks.md'); old_string = '- [ ] 1.1 Add table'; new_string = '- [x] 1.1 Add table' }
 FileTool 'block' 'Edit tasks.md beyond a tick' 'Edit' @{ file_path = (P '.specs/f/tasks.md'); old_string = '- [ ] 1.1 Add table'; new_string = '- [x] 1.1 Add tables' }
 FileTool 'block' 'Write approval marker' 'Write' @{ file_path = (P '.agent-local/approve-install') }

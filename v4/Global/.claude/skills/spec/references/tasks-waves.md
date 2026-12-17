@@ -19,6 +19,7 @@ Rules: one sub-task at a time. Tick `[x]` right after its verification passes. C
 ## Wave 2: Backend
 
 - [ ] 2.1 <Change>. Covers: P2. Files: `<path>`. Verify: `<command>`.
+- [ ] 2.2 <Query change>. Covers: P3. Files: `<path>`. Verify: `<command>` + read-only run with `db-query` on the test database, results compared with the old implementation.
 
 ## Wave 3: Integration and API
 
