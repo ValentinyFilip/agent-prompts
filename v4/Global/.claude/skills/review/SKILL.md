@@ -17,7 +17,8 @@ Target: `$ARGUMENTS`. If empty, review the uncommitted diff (`git diff HEAD`).
 2. Read the connected code, not only the diff: callers, tests, config of every changed symbol.
 3. For each changed flow, read the full path from the entry point to the external call or the store. Read also the unchanged lines on this path (deserialization, mapping, authorization). The change can depend on a defect in code that it does not touch.
 4. If `.specs/<feature>/` exists for the change, read `requirements.md` and `design.md`.
-5. Check each item:
+5. If `REVIEW.md` exists in the repository root, read it. It defines what a blocker is for this repository and what to skip.
+6. Check each item:
    - Logic: off-by-one, null, empty input, wrong condition, wrong order, missing `await`.
    - Contract: every caller of a changed signature updated. Public API change flagged.
    - Requirements: each requirement id has code and a test. No behavior beyond the spec.
@@ -29,7 +30,9 @@ Target: `$ARGUMENTS`. If empty, review the uncommitted diff (`git diff HEAD`).
    - Tests: new logic has a test. Tests assert behavior, not implementation.
    - Rules: `rules/lang-*.md` and steering constraints obeyed.
    - Size: no speculative code, no unused abstraction, no unrelated change.
-6. Report only findings with evidence. Do not edit files.
+7. Report only findings with evidence. Do not edit files.
+8. Report at most 5 nits, because nits without a limit cause endless fix rounds. Skip lockfiles, generated code, and what CI or the build already checks.
+9. If the same defect occurs in more places, report it once and list each place.
 
 ## Output
 
@@ -42,5 +45,6 @@ Or `No findings.` Order: blockers first.
 ## Definition of Done
 
 - [ ] Every finding has `path:line`, severity, problem, fix.
+- [ ] Not more than 5 nits.
 - [ ] Connected code read for each changed symbol.
 - [ ] No file edited.

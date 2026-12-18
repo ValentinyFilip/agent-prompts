@@ -4,7 +4,11 @@
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
-          { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/session-start-steering-index.ps1\"", "timeout": 15 }
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/session-start-steering-index.ps1\"",
+            "timeout": 15
+          }
         ]
       }
     ],
@@ -12,7 +16,11 @@
       {
         "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/pre-tool-guard.ps1\"", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/pre-tool-guard.ps1\"",
+            "timeout": 10
+          }
         ]
       }
     ],
@@ -20,8 +28,22 @@
       {
         "matcher": "Write|Edit|MultiEdit",
         "hooks": [
-          { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/validate-steering.ps1\"", "timeout": 30 },
-          { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/post-edit-build.ps1\"", "timeout": 300 }
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/validate-steering.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HOME/.claude/hooks/stop-check.ps1\"",
+            "timeout": 600
+          }
         ]
       }
     ]

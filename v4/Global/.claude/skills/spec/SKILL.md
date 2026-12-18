@@ -30,7 +30,7 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 ## Phase 3: Tasks
 
 1. Write `.specs/<feature>/tasks.md` from `references/tasks-waves.md`.
-2. Order waves by dependency: database -> backend -> integration/API -> UI.
+2. Start with Wave 0: acceptance tests that prove the requirements from the user's view. The user locks them with a deny rule, so the implementation cannot change a test to make it pass. Then order waves by dependency: database -> backend -> integration/API -> UI.
 3. Give each sub-task one verification command. A sub-task that adds or changes a database query also runs it read-only on a test or development database. If an old implementation exists, the sub-task compares the results with it.
 4. Halt. Wait for explicit approval.
 5. After approval, show: `💡 Task planning approved. Before the first TDD Wave, switch to a standard or fast model (Claude Code: /model sonnet, /effort medium or low).`
@@ -39,8 +39,9 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 
 1. Run `tdd-task` for each sub-task, one at a time, in wave order.
 2. At the end of each wave: run `git status`, propose a commit message, wait for approval.
-3. After the last wave: run the `review` skill (forked context) on the feature diff. Show the findings.
-4. In the final summary, give the evidence for each requirement: a test, a query result, or a run. Mark each requirement without evidence as not verified. A change in a flow is verified only if the full flow ran, not only the changed lines.
+3. After the last wave: run the `review` skill (forked context) on the feature diff. Show the findings. Fix the blockers. One review round is enough.
+4. If the project has a `verify` skill, follow it for the changed flows.
+5. In the final summary, give the evidence for each requirement: a test, a query result, or a run. Mark each requirement without evidence as not verified. A change in a flow is verified only if the full flow ran, not only the changed lines.
 
 ## Halt Rules
 

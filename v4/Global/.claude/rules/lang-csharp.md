@@ -46,36 +46,35 @@ October 2026.
 
 ## 4. Naming
 
-1. Start each interface name with `I`.
-2. Name private fields `_camelCase`.
-3. Name constants in `PascalCase`. Do not use `UPPER_SNAKE`.
-4. Give each async method the `Async` suffix. A framework override keeps the
+1. Interfaces start with `I`. Private fields are `_camelCase`. The `.editorconfig` of the
+   project template enforces these in the build.
+2. Name constants in `PascalCase`. Do not use `UPPER_SNAKE`: the build does not catch it.
+3. Give each async method the `Async` suffix. A framework override keeps the
    framework name.
-5. Name each custom exception `<Name>Exception`. Put it in `Domain/Exceptions/` or
+4. Name each custom exception `<Name>Exception`. Put it in `Domain/Exceptions/` or
    `Common/Exceptions/`.
-6. Name each test project `<Project>.Tests`.
+5. Name each test project `<Project>.Tests`.
 
 ## 5. Language Features
 
-1. Use file-scoped namespaces.
-2. Use `var` for local variables.
-3. Use primary constructors for classes that get injected services.
-4. Make each class `sealed`, unless another class inherits from it.
-5. Use `record` for DTOs, requests, responses, commands, and messages.
-6. Use `required` and `init` for properties that are set one time.
-7. Use `is null` and `is not null`. Do not use `== null` or `!= null`.
-8. Use collection expressions, for example `[]`. Use target-typed `new()` when the
-   type is clear.
-9. In a public signature, use `IReadOnlyList<T>` or `IReadOnlyCollection<T>`. Do not
+1. File-scoped namespaces, `var`, collection expressions (`[]`), and target-typed `new()`:
+   the `.editorconfig` of the project template enforces these in the build. Use them also in a
+   repository without it.
+2. Use primary constructors for classes that get injected services.
+3. Make each class `sealed`, unless another class inherits from it.
+4. Use `record` for DTOs, requests, responses, commands, and messages.
+5. Use `required` and `init` for properties that are set one time.
+6. Use `is null` and `is not null`. Do not use `== null` or `!= null`.
+7. In a public signature, use `IReadOnlyList<T>` or `IReadOnlyCollection<T>`. Do not
    expose `List<T>`.
-10. Use LINQ method syntax. Do not use LINQ query syntax.
-11. Use `$""` string interpolation. Use `string.Format` only for a resource format
+8. Use LINQ method syntax. Do not use LINQ query syntax.
+9. Use `$""` string interpolation. Use `string.Format` only for a resource format
     string.
-12. Use `ArgumentNullException.ThrowIfNull` and
+10. Use `ArgumentNullException.ThrowIfNull` and
     `ArgumentException.ThrowIfNullOrWhiteSpace` for guard clauses. Do not add a guard
     library.
-13. Do not use `#region`.
-14. Write `/// <summary>` comments only on the public API of a library or an SDK.
+11. Do not use `#region`.
+12. Write `/// <summary>` comments only on the public API of a library or an SDK.
 
 ## 6. Async Code
 
@@ -91,33 +90,7 @@ October 2026.
 3. Catch the most specific exception type that you can handle.
 4. If you catch `Exception`, log it, then rethrow it or return a failure result.
 
-## 8. Monitoring: Logs, Metrics, and Traces
-
-### 8.1 Setup
-
-1. Configure monitoring one time at startup, in one extension method on
-   `IHostApplicationBuilder`. A second call duplicates the telemetry.
-2. Bind the settings from the `Monitoring` configuration section: `ServiceName`,
-   `OtlpEndpoint`, and `OtlpToken`. If `ServiceName` is empty, use the application
-   name.
-3. For logs, use Serilog with `AddSerilog`. Read the configuration, call
-   `Enrich.FromLogContext()`, and write to the console.
-4. Set the minimum log level to `Debug`. Override `System` and `Microsoft` to
-   `Warning`.
-5. For traces and metrics, call `AddOpenTelemetry()` and set the service name as the
-   resource.
-6. Add the ASP.NET Core and `HttpClient` instrumentation to traces and to metrics.
-7. Add other instrumentation, for example the SQL client instrumentation, only in the
-   service that needs it.
-8. Export logs, traces, and metrics through OTLP over HTTP/protobuf, with a bearer
-   token. Send logs with `Serilog.Sinks.OpenTelemetry`.
-9. If `OtlpEndpoint` or `OtlpToken` is empty, do not register the OTLP exporters.
-10. Keep `OtlpToken` in configuration or a secret store. Do not write it in code.
-11. Do not add Application Insights, Prometheus, Jaeger, or Zipkin.
-12. In an existing service with a different setup, keep that setup. Do not migrate it
-    without a request of the user.
-
-### 8.2 Logs
+## 8. Logs
 
 1. Use `ILogger<T>` through constructor injection.
 2. Use message templates with `PascalCase` placeholders, for example
@@ -130,35 +103,7 @@ October 2026.
    recovers from, and `Error` for failures.
 6. Log an exception one time, at the layer that handles it.
 7. Do not log secrets, tokens, passwords, or personal data.
-
-### 8.3 Metrics
-
-1. Put the `Meter` and the instruments of a feature area in one `<Area>Telemetry`
-   class, for example `SyncTelemetry`.
-2. Name each meter `<ApplicationName>.<Area>`. The setup registers `<ApplicationName>`
-   and `<ApplicationName>.*`. Register a meter with a different name with `AddMeter`.
-3. Use `Counter<T>` for counts. Use `Histogram<T>` for durations and sizes.
-4. Name instruments in lowercase dot notation, per the OpenTelemetry conventions, for
-   example `sync.items.processed`.
-5. Do not use a tag with many unique values, for example a user ID or a request ID.
-
-### 8.4 Traces
-
-1. Put the `ActivitySource` of a feature area in the same `<Area>Telemetry` class.
-2. Name each source `<ApplicationName>.<Area>`. The setup registers `<ApplicationName>`
-   and `<ApplicationName>.*`. Register a source with a different name with `AddSource`.
-3. Start an activity for a business operation, a background job, or an outbound call
-   that the automatic instrumentation does not cover.
-4. Write `using var activity = <Area>Telemetry.Source.StartActivity("<Name>")`.
-5. `StartActivity` can return `null`. Use `activity?.SetTag(...)`.
-6. If the operation fails, call `activity?.SetStatus(ActivityStatusCode.Error)`.
-7. Do not add custom correlation ID middleware. The W3C trace context of
-   OpenTelemetry gives the correlation.
-
-### 8.5 Health Checks
-
-1. Map health checks to `/health` with `MapHealthChecks`.
-2. Add a check for each database and for each required external dependency.
+8. For the monitoring setup, metrics, traces, and health checks, use the `monitoring` skill.
 
 ## 9. Data Access
 

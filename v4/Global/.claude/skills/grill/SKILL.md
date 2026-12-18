@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Use at the start of every task, before the first edit, plan document, or subagent call. Selects the steering files to read and checks the five points (outcome, scope, constraints, ownership, success criteria) in one compact question round.
+description: Use at the start of a task that changes files, before the first edit, plan document, or subagent call. A question or a read-only analysis does not need it. Selects the steering files to read and checks the five points (outcome, scope, constraints, ownership, success criteria) in one compact question round.
 ---
 
 # Grill

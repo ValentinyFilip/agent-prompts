@@ -19,7 +19,7 @@ if (Test-Path $steering) {
         $out.Add("- $rel | $applies | $desc")
     }
 } else {
-    $out.Add('STEERING INDEX: .steering/ absent. Ask the user: Spec or Vibe?')
+    $out.Add('STEERING INDEX: .steering/ absent.')
 }
 
 $active = Join-Path $root '.agent-local/activeContext.md'

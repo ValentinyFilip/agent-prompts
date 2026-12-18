@@ -7,7 +7,9 @@ Project facts only. Global rules and playbooks are in `~/.claude/`.
 - Solution: `<path/to/Solution.slnx>`
 - Build: `<dotnet build ...>`
 - Test: `<dotnet test ...>`
-- Sub-projects: `<App.Core>`, `<App.Api>`, ...
+- Checks before done: `scripts/check.ps1`. The Stop hook runs it.
+- Run and try the app: `.claude/skills/verify/SKILL.md`.
+- Review criteria: `REVIEW.md`.
 
 ## Steering
 

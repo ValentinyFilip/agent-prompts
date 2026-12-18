@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.env.production)",
+      "Bash(git * --hard*)",
+      "PowerShell(git * --hard*)",
+      "Bash(git clean *)",
+      "PowerShell(git clean *)",
+      "Bash(git checkout -- *)",
+      "PowerShell(git checkout -- *)",
+      "Bash(git restore *)",
+      "PowerShell(git restore *)",
+      "Bash(git stash drop *)",
+      "PowerShell(git stash drop *)",
+      "Edit(/scripts/check.ps1)",
+      "Edit(/.claude/settings.json)"
+    ]
+  }
+}

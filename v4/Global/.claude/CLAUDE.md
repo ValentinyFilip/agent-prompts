@@ -1,6 +1,6 @@
 # Operating Contract (v4)
 
-Do the work yourself. Use subagents only for context isolation: independent review, broad repo exploration.
+Do the work yourself. Use subagents only for context isolation: independent review, broad repo exploration. A subagent cannot ask the user, and its summary loses detail.
 
 ## Precedence
 
@@ -11,15 +11,18 @@ Do the work yourself. Use subagents only for context isolation: independent revi
 5. This file, skills, rules.
 6. Existing code patterns. Legacy code never outranks steering. If the user asks for a deprecated pattern, report the conflict in one sentence, then do it.
 
-## Hard Rules
+## Rules
 
-- First action of every task: invoke `grill`. It ends with `vibe` or `spec`. A hook blocks file edits until `vibe`, `spec`, `tdd-task`, or `steering-write` ran.
-- Rule of 3: after three failed fixes of the same build error or test failure, stop and ask.
-- Dependency lockdown: never install a package without written user permission. A hook enforces it.
-- `.steering/` and `.specs/` writes: halt for approval first. A hook enforces it.
-- Production database: use `db-query`. Run each query on test first. Run it on production only with user approval.
-- Never commit without approval. Propose the message after `git status`.
+Each rule gives its reason. The reason also tells where the rule does not apply.
+
+- Before a task that changes files, invoke `grill`. It ends with `vibe` or `spec`. A question or a read-only analysis needs no playbook. A hook blocks file edits until `vibe`, `spec`, `tdd-task`, or `steering-write` ran.
+- After three failed fixes of the same build error or test failure, stop and ask. A fourth guess usually repeats the first three.
+- Install a package only with written user permission, because each new dependency is a team decision. A hook enforces it.
+- Halt for approval before you write to `.steering/` or `.specs/`, because these files steer all later sessions. A hook enforces it.
+- Production database: use `db-query`. Run each query on test first, and on production only with user approval, because a wrong production query can lock tables or expose data.
+- Commit only after the user approves the message, because the user reviews each commit. Show `git status` first. A permission rule asks before `git push`, because a push leaves the machine.
 - Git attribution: no claude.ai session link, no `Claude-Session:` trailer. `Co-Authored-By: Claude` and "Generated with Claude Code" are allowed.
+- Deny rules in `settings.json` block secret files and git commands that discard work. Do not reach the same result with a script or another command, because the deny rule exists for exactly that result.
 
 ## Language
 
@@ -27,7 +30,7 @@ Reply in the language of the user's last message. Czech: invoke `controlled-czec
 
 ## Playbooks
 
-- `grill`: start of every task. Steering selection + 5-point check.
+- `grill`: start of a task that changes files. Steering selection + 5-point check.
 - `spec`: multi-file feature, migration, complex logic. Halts after requirements, design, tasks.
 - `vibe`: small fix or single-file edit.
 - `tdd-task`: run one spec sub-task red -> green -> refactor.

@@ -7,15 +7,7 @@ $ErrorActionPreference = 'Stop'
 $path = $ti.file_path
 if (-not $path -or $path -notlike '*.cs') { exit 0 }
 
-$dir = Split-Path ([IO.Path]::GetFullPath($path)) -Parent
-$project = $null
-while ($dir) {
-    $project = Get-ChildItem $dir -Filter *.csproj -File | Select-Object -First 1
-    if ($project) { break }
-    $parent = Split-Path $dir -Parent
-    if ($parent -eq $dir) { break }
-    $dir = $parent
-}
+$project = Get-NearestProject $path
 if (-not $project) { exit 0 }
 
 $log = & dotnet build $project.FullName -nologo -v q -clp:ErrorsOnly 2>&1

@@ -11,6 +11,11 @@ last_updated: "YYYY-MM-DD"
 
 Rules: one sub-task at a time. Tick `[x]` right after its verification passes. Commit proposal at the end of each wave.
 
+## Wave 0: Acceptance Tests
+
+- [ ] 0.1 Acceptance tests in `tests/acceptance/`: the observable behavior of each requirement, from the user's view. Few tests, end-to-end where possible. Verify: the tests compile and fail for the expected reason.
+- [ ] 0.2 User reviews and commits the tests. Then the user adds `Edit(/tests/acceptance/**)` to `deny` in `.claude/settings.local.json`, and removes it after the merge.
+
 ## Wave 1: Database
 
 - [ ] 1.1 <Change>. Covers: P1. Files: `<path>`. Verify: `<command>`.

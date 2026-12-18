@@ -155,6 +155,29 @@ Set-Content "$root/app/Bad.cs" 'namespace App; public static class Bad { public 
 Run 'post-edit-build.ps1' 'block' 'broken .cs reports errors' @{ tool_name = 'Edit'; tool_input = @{ file_path = (P 'app/Bad.cs') } }
 Run 'post-edit-build.ps1' 'allow' 'non-.cs ignored' @{ tool_name = 'Edit'; tool_input = @{ file_path = (P '.steering/tech.md') } }
 
+'## stop-check'
+Remove-Item "$root/app/Bad.cs"
+Set-Content "$root/.gitignore" "bin/`nobj/"
+git -C $root init -q; git -C $root -c core.autocrlf=false add -A; git -C $root -c user.name=dryrun -c user.email=dryrun@example.invalid commit -qm init
+$sid = 'dryrun-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+function StopRun($expect, $label, $active = $false) { Run 'stop-check.ps1' $expect $label @{ session_id = $sid; stop_hook_active = $active; cwd = $root } }
+StopRun 'allow' 'clean working tree: nothing to check'
+Set-Content "$root/app/Bad.cs" 'namespace App; public static class Bad { public static int Two() => "two"; }'
+StopRun 'block' 'broken new .cs: build fails, run 1'
+StopRun 'block' 'still broken, run 2' $true
+StopRun 'block' 'still broken, run 3' $true
+StopRun 'allow' 'after 3 failed runs: stop, message to the user' $true
+Set-Content "$root/app/Bad.cs" 'namespace App; public static class Bad { public static int Two() => 2; }'
+StopRun 'allow' 'fixed change builds'
+[IO.File]::WriteAllText("$root/app/Lf.cs", "namespace App;`npublic static class Lf { }`n")
+git -C $root -c core.autocrlf=true add app/Lf.cs 2>$null
+StopRun 'allow' 'LF file with autocrlf: git warning on stderr does not break the hook'
+New-Item -ItemType Directory "$root/scripts" -Force | Out-Null
+Set-Content "$root/scripts/check.ps1" '"check failed on purpose"; exit 1'
+StopRun 'block' 'scripts/check.ps1 fails'
+Set-Content "$root/scripts/check.ps1" 'exit 0'
+StopRun 'allow' 'scripts/check.ps1 passes'
+
 Remove-Item $root -Recurse -Force
 "`nRESULT: $(if ($script:failed) { "$($script:failed) FAILED" } else { 'all passed' })"
 exit [int]($script:failed -gt 0)

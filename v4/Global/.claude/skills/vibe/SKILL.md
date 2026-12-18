@@ -8,21 +8,15 @@ description: Use for a minor bug fix, styling tweak, config edit, or single-file
 ## Steps
 
 1. If `grill` did not run for this task, invoke it first. Use its GRILL block as the input.
-2. Invoke `ponytail:ponytail` before the first code edit. Apply its ladder to each change:
-   1. Skip a change with no current need.
-   2. Reuse code that exists in the repository.
-   3. Use the standard library.
-   4. Use a native platform feature.
-   5. Use a dependency that is already installed.
-   6. Write the minimum code that works.
-   Never cut input validation, error handling that prevents data loss, security, or requested behavior.
+2. Invoke `ponytail:ponytail` before the first code edit and apply its ladder to each change.
 3. Locate the code with the `investigate` skill. Do not open files recursively.
 4. For a bug in backend logic: write a test that reproduces it first (red), then fix (green).
 5. Make the change. Touch only lines that trace to the request. Match the existing style.
 6. Verify:
    - Backend/core logic: run the tests that cover the change.
    - Config, UI, docs: run the build or lint.
-   - The `post-edit-build` hook reports C# build errors. Fix them before you continue.
+   - App behavior: follow the project `verify` skill if it exists.
+   - The Stop hook runs `scripts/check.ps1` (or builds the changed C# projects) when you finish. Fix what it reports.
 7. If verification fails three times on the same error, stop and ask the user (Rule of 3).
 8. Update `.agent-local/activeContext.md` and `.agent-local/sessionProgress.md` in Caveman shorthand: focus, changed files, open items.
 9. Run `git status`. Propose a commit message. Do not commit without approval.

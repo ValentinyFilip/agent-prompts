@@ -17,7 +17,7 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 1. Only a small set of files is always loaded: `CLAUDE.md` (precedence, hard rules, the playbook list) and `rules/playbooks.md` (what a playbook is and how to obey it).
 2. A playbook is a skill. At session start, Claude sees only the `description` of each skill ("Use when..."). Claude selects the playbook from this text.
 3. Claude loads the skill body only when it invokes the skill. Templates and long references are in `references/` and load only when a step names them. A script does the deterministic steps, for example the frontmatter validation.
-4. Hooks enforce the rules that must always hold. They block `.steering/` writes without approval, block package installs, block file edits until a playbook ran, build after a `.cs` edit, and print the steering index at session start.
+4. Hooks, deny rules, and CI enforce the rules that must always hold. Text in `CLAUDE.md` is only advice to the model. Hooks block `.steering/` writes without approval, block package installs, block file edits until a playbook ran, run the checks when Claude finishes, and print the steering index at session start. Deny rules block secret files and git commands that discard work. A permission rule asks before `git push`.
 5. There are two subagents. `reviewer` gives an independent review. `explorer` keeps the main context small during a large search.
 
 The usual order of a task:
@@ -41,21 +41,29 @@ grill -> spec -> tdd-task (per task)    multi-file feature, migration
 v4/
   README.md
   Global/.claude/                -> install to ~/.claude/
-    CLAUDE.md                    always loaded, 1.9 KB, no @ imports
+    CLAUDE.md                    always loaded, 2.4 KB, no @ imports, each rule with its reason
     rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
     rules/lang-*.md              path-scoped (paths: frontmatter)
     skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, memory-tidy,
-                                 helpdesk-reply, release, db-query
+                                 helpdesk-reply, release, db-query, monitoring
     agents/reviewer.md           read-only, used by the review skill (context: fork)
     agents/explorer.md           read-only, for broad exploration
-    settings.hooks.json          snippet to merge into ~/.claude/settings.json
+    settings.hooks.json          hooks snippet to merge into ~/.claude/settings.json
+    settings.permissions.json    permissions snippet (auto mode, ask on git push, deny rules) to merge into ~/.claude/settings.json
   hooks/*.ps1                    -> install to ~/.claude/hooks/ (agent-io.ps1: shared Claude Code / Antigravity I/O)
   Antigravity/.gemini/           Antigravity-only files: GEMINI.md, config/rules, config/agents, config/hooks.json
   Antigravity/install.ps1        installs them + the shared skills and hook scripts into ~/.gemini
   Chat/helpdesk-instructions.md  project instructions for the Claude Chat project "Helpdesk"
   Project/                       -> copy to the target repository root
     CLAUDE.md                    project facts only
-    .agent-local/local-tools.md  semantic tool order (unchanged from v3)
+    .agent-local/local-tools.md  semantic tools, why they come first, when grep is correct
+    .claude/settings.json        team deny rules (secrets, git commands that discard work, check script)
+    .claude/skills/verify/       how to run the app like a user (fill in)
+    scripts/check.ps1            all checks before done (fill in), the Stop hook runs it
+    REVIEW.md                    what a blocker is in this repository (fill in), the review skill reads it
+    .editorconfig                code style that the build checks (new projects)
+    Directory.Build.props        Nullable, ImplicitUsings, EnforceCodeStyleInBuild (new projects)
+    claude-project-instructions.md  text for a Claude Code Project (threads)
   optional/                      open-pets, wayfinder (not core)
   tests/                         validator sample pairs (valid, invalid)
 ```
@@ -64,11 +72,12 @@ v4/
 
 1. Copy `Global/.claude/CLAUDE.md`, `rules/`, `skills/`, and `agents/` to `%USERPROFILE%\.claude\`.
 2. Copy `hooks/*.ps1` to `%USERPROFILE%\.claude\hooks\`.
-3. Merge the `hooks` object of `Global/.claude/settings.hooks.json` into `%USERPROFILE%\.claude\settings.json`. Keep your existing hooks.
+3. Merge the `hooks` object of `Global/.claude/settings.hooks.json` and the `permissions` object of `Global/.claude/settings.permissions.json` into `%USERPROFILE%\.claude\settings.json`. Keep your existing hooks and rules. Start a new session and check the rules with `/permissions`.
 4. The hook commands use `$HOME` and run through the hook shell (Git Bash on this machine). If your hooks run in `cmd`, change `$HOME` to `%USERPROFILE%`.
 5. Remove the v3 files from `%USERPROFILE%\.claude\rules\`: `governance-rules.md`, `itixo-integration.md`, `language-style.md`, `memory-bank.md`, `open-pets.md`, `sdd-tdd-engine.md`, `sharp-codemode.md`, `spec-mode-engine.md`, `steering-contract.md`, `vibe-mode.md`. A rule file without `paths:` loads in every session.
-6. Copy `Project/CLAUDE.md` and `Project/.agent-local/local-tools.md` to the target repository. Fill in the project facts.
+6. Copy `Project/` to the target repository. Fill in `CLAUDE.md`, `scripts/check.ps1`, `.claude/skills/verify/SKILL.md`, and `REVIEW.md`. Copy `.editorconfig` and `Directory.Build.props` only to a new project: in an existing project the style rules can fail the build.
 7. Requirements: Python 3.11 or later (validator, standard library only), Windows PowerShell 5.1 or later, the skills `simple-english`, `controlled-czech:controlled-czech`, and `ponytail:ponytail`.
+8. After a change of the setup or of the model, run `/doctor prompt-audit` and `claude auto-mode critique`.
 
 ## Google Antigravity
 
@@ -180,7 +189,8 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items). If the text is truncated, it suggests `memory-tidy` |
 | `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
-| `post-edit-build.ps1` | PostToolUse | After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
+| `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. A failure sends Claude back (exit 2). After 3 failed runs in a row, Claude stops and the user gets a message |
+| `post-edit-build.ps1` | PostToolUse | Antigravity only (it has no Stop hook). After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
 
 ## v3 to v4 Mapping
 

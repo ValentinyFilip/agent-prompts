@@ -62,6 +62,18 @@ function Send-Feedback([string[]]$lines) {
     exit 2
 }
 
+# Nearest *.csproj at or above the folder of $path, or $null.
+function Get-NearestProject([string]$path) {
+    $dir = Split-Path ([IO.Path]::GetFullPath($path)) -Parent
+    while ($dir) {
+        $project = Get-ChildItem $dir -Filter *.csproj -File | Select-Object -First 1
+        if ($project) { return $project }
+        $parent = Split-Path $dir -Parent
+        if ($parent -eq $dir) { return $null }
+        $dir = $parent
+    }
+}
+
 function Get-FeedbackFile { Join-Path ([IO.Path]::GetTempPath()) "v4-hook-feedback-$($hookInput.conversationId).txt" }
 
 # Antigravity: a transcript line that reads a SKILL.md with a file tool, or the user's /<skill> command.
