@@ -18,7 +18,7 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 2. A playbook is a skill. At session start, Claude sees only the `description` of each skill ("Use when..."). Claude selects the playbook from this text.
 3. Claude loads the skill body only when it invokes the skill. Templates and long references are in `references/` and load only when a step names them. A script does the deterministic steps, for example the frontmatter validation.
 4. Hooks, deny rules, and CI enforce the rules that must always hold. Text in `CLAUDE.md` is only advice to the model. Hooks block `.steering/` writes without approval, block package installs, block file edits until a playbook ran, run the checks when Claude finishes, and print the steering index at session start. Deny rules block secret files and git commands that discard work. A permission rule asks before `git push`.
-5. There are two subagents. `reviewer` gives an independent review. `explorer` keeps the main context small during a large search.
+5. There are three subagents. `reviewer` and `security-reviewer` review a change that the same session wrote. A review of another developer's PR in a new chat runs without an agent, because that context is already clean. `explorer` keeps the main context small during a large search.
 
 The usual order of a task:
 
@@ -44,9 +44,10 @@ v4/
     CLAUDE.md                    always loaded, 2.4 KB, no @ imports, each rule with its reason
     rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
     rules/lang-*.md              path-scoped (paths: frontmatter)
-    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, memory-tidy,
-                                 helpdesk-reply, release, db-query, monitoring
-    agents/reviewer.md           read-only, used by the review skill (context: fork)
+    skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, review-security,
+                                 memory-tidy, helpdesk-reply, release, db-query, monitoring
+    agents/reviewer.md           read-only, opus, used by the review skill for code that the session wrote
+    agents/security-reviewer.md  read-only, opus, used by the review-security skill for code that the session wrote
     agents/explorer.md           read-only, for broad exploration
     settings.hooks.json          hooks snippet to merge into ~/.claude/settings.json
     settings.permissions.json    permissions snippet (auto mode, ask on git push, deny rules) to merge into ~/.claude/settings.json
@@ -237,8 +238,8 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `governance-rules.md` §1 steering governance | `steering-write` | Kept |
 | `governance-rules.md` §2 token economy | `investigate` | Kept |
 | `governance-rules.md` §5 model protocol | `spec` | Kept |
-| `itixo-integration.md` | Dropped | Replaced by `review` (fork) and `explorer` |
-| Itixo security review lifecycle | Dropped | Use the built-in `/security-review` |
+| `itixo-integration.md` | Dropped | Replaced by `review` and `explorer` |
+| Itixo security review lifecycle | `review-security` | Replaced by the skill and the `security-reviewer` agent |
 | `open-pets.md` | `optional/open-pets.md` | Optional |
 | `sharp-codemode.md` | Dropped | Not self-contained (itixo roles, v3 boot) |
 | `lang-csharp.md`, `lang-sql.md` | `rules/` | Unchanged |

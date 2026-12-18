@@ -39,7 +39,7 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 
 1. Run `tdd-task` for each sub-task, one at a time, in wave order.
 2. At the end of each wave: run `git status`, propose a commit message, wait for approval.
-3. After the last wave: run the `review` skill (forked context) on the feature diff. Show the findings. Fix the blockers. One review round is enough.
+3. After the last wave: run the `review` skill on the feature diff. If the feature touches authentication, user input, SQL, files, secrets, or a public endpoint, run also `review-security`. This session wrote the code, so both reviews run in agents, in parallel. Show the findings. Fix the blockers. One review round is enough.
 4. If the project has a `verify` skill, follow it for the changed flows.
 5. In the final summary, give the evidence for each requirement: a test, a query result, or a run. Mark each requirement without evidence as not verified. A change in a flow is verified only if the full flow ran, not only the changed lines.
 

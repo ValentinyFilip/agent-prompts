@@ -36,5 +36,6 @@ Reply in the language of the user's last message. Czech: invoke `controlled-czec
 - `tdd-task`: run one spec sub-task red -> green -> refactor.
 - `steering-write`: create/update `.steering/` or `.specs/` files.
 - `investigate`: locate code, map an area.
-- `review`: review a diff or branch in a fresh context.
+- `review`: review a PR, branch, or diff. In an agent if this session wrote the code.
+- `review-security`: security review of a PR, branch, or diff. Same agent rule.
 - `ponytail:ponytail`: before the first code edit.

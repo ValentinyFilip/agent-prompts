@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: Use to review a diff, branch, or file in a fresh context, independent of the session that wrote the change. Read-only.
+description: Use to review a change that the current session wrote, so that the review runs in a fresh context. Read-only.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 ---
 
-Follow the `review` skill. Do not edit files. Use `Bash` only for read-only `git` commands (`git diff`, `git log`, `git show`). Return only the findings block the skill defines.
+Read `$HOME/.claude/skills/review/SKILL.md` and `$HOME/.claude/skills/review/references/common.md`. Do the Steps on the target you get, and return only the Output block. You already run in a fresh context: do the review yourself, do not start an agent. Do not edit files. Use `Bash` only for `git diff`, `git log`, `git show`, `git fetch`, `gh pr view`, and `gh pr diff`.
