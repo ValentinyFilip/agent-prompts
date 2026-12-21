@@ -255,6 +255,7 @@ $dodHook = Transcript 'dod-hook' ($editCode, $grillShown, '{"type":"attachment",
 DodRun 'allow' 'ponytail active through its SessionStart hook' $dodHook
 $dodSkill = Transcript 'dod-skill' ($editCode, (SkillLine 'grill'), (SkillLine 'ponytail:ponytail') -join "`n")
 DodRun 'allow' 'grill Skill call without a saved GRILL text block' $dodSkill
+Run 'stop-check.ps1' 'allow' 'session in a subfolder: .agent-local/ at the repository top' @{ session_id = $sid; stop_hook_active = $false; cwd = "$root/app"; transcript_path = $dodOk } "$root/app"
 
 Remove-Item $root -Recurse -Force
 "`nRESULT: $(if ($script:failed) { "$($script:failed) FAILED" } else { 'all passed' })"
