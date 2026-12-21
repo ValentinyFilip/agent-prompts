@@ -253,6 +253,8 @@ $dodOk = Transcript 'dod-ok' ($editCode, $grillShown, (SkillLine 'ponytail:ponyt
 DodRun 'allow' 'code edit, GRILL shown, ponytail, .agent-local updated' $dodOk
 $dodHook = Transcript 'dod-hook' ($editCode, $grillShown, '{"type":"attachment","attachment":{"content":"PONYTAIL MODE ACTIVE"}}' -join "`n")
 DodRun 'allow' 'ponytail active through its SessionStart hook' $dodHook
+$dodSkill = Transcript 'dod-skill' ($editCode, (SkillLine 'grill'), (SkillLine 'ponytail:ponytail') -join "`n")
+DodRun 'allow' 'grill Skill call without a saved GRILL text block' $dodSkill
 
 Remove-Item $root -Recurse -Force
 "`nRESULT: $(if ($script:failed) { "$($script:failed) FAILED" } else { 'all passed' })"

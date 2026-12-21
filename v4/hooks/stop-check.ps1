@@ -30,7 +30,8 @@ function Get-DodFailures {
     if (-not $edits) { return }
     # The template in grill/SKILL.md has "Steering: read <files>". Skill text arrives in user lines, so check assistant lines only.
     $grill = $text -split "`n" | Where-Object { $_ -match '"type":"assistant"' -and $_ -match 'GRILL(\\r)?\\n\s*Steering:(?! read <files>)' } | Select-Object -First 1
-    if (-not $grill) { 'DOD: no GRILL block in this session. Show it (grill step 7) before you finish.' }
+    # A text block next to a tool call is sometimes not saved in the transcript; the grill Skill call always is.
+    if (-not $grill -and -not (Test-SkillUsed $text 'grill')) { 'DOD: no GRILL block in this session. Invoke grill and show its GRILL block before you finish.' }
     if (-not ((Test-SkillUsed $text 'ponytail') -or $text -match 'PONYTAIL MODE ACTIVE')) {
         'DOD: ponytail:ponytail did not run. Invoke it and check your change against its ladder.'
     }
