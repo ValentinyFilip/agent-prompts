@@ -17,4 +17,4 @@ A playbook is a skill that contains the procedure for one type of task. Playbook
 4. If the task changes, select the playbook again.
 5. If a hook or a deny rule blocks a call, do not go around it. Do what the message tells you, or ask the user.
 6. If a playbook gives a wrong result, tell the user. Do not change the playbook without approval.
-7. If the user corrects how you work, propose the change to the playbook (skill file) that caused it. Do not save the correction to Claude Code memory: memory applies on one machine only, and the next session follows the playbook again.
+7. If the user corrects how you work, propose the change to the playbook (skill file) that caused it. Do not save the correction to Claude Code memory: the next session follows the playbook, not the memory note.

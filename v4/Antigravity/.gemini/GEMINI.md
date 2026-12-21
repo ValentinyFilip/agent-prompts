@@ -20,6 +20,7 @@ To invoke a skill, read its `SKILL.md` with `read_file`, then do its steps. Skil
 - Dependency lockdown: never install a package without written user permission. A hook enforces it.
 - `.steering/` and `.specs/` writes: halt for approval first. A hook enforces it. The user creates the approval marker in a terminal or File Explorer.
 - Production database: never run a query yourself. Use `db-query`.
+- Store project facts (environments, log names, user decisions) in `.agent-local/activeContext.md` of the project, never in agent memory, because the SessionStart hook loads `.agent-local/` in every Claude Code and Antigravity session, and `memory-tidy` keeps it small.
 - Never commit without approval. Propose the message after `git status`. Exception: in `spec` continuous mode, the approval of `tasks.md` approves the wave commits.
 - Show the `BOOT:` line from the session start context as the first line of your first reply.
 - `HOOK FEEDBACK` in the context is a build or validator error from your last edit. Fix it before you continue.

@@ -21,6 +21,7 @@ Each rule gives its reason. The reason also tells where the rule does not apply.
 - Halt for approval before you write to `.steering/` or `.specs/`, because these files steer all later sessions. A hook enforces it.
 - Production database: use `db-query`. Run each query on test first, and on production only with user approval, because a wrong production query can lock tables or expose data.
 - Commit only after the user approves the message, because the user reviews each commit. Show `git status` first. Exception: in `spec` continuous mode, the approval of `tasks.md` approves the wave commits. A permission rule asks before `git push`, because a push leaves the machine.
+- Store project facts (environments, log names, user decisions) in `.agent-local/activeContext.md` of the project, never in Claude Code memory, because the SessionStart hook loads `.agent-local/` in every Claude Code and Antigravity session, and `memory-tidy` keeps it small.
 - Git attribution: no claude.ai session link, no `Claude-Session:` trailer. `Co-Authored-By: Claude` and "Generated with Claude Code" are allowed.
 - Deny rules in `settings.json` block secret files and git commands that discard work. Do not reach the same result with a script or another command, because the deny rule exists for exactly that result.
 
