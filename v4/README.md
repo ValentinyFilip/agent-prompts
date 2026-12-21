@@ -23,8 +23,8 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 The usual order of a task:
 
 ```text
-grill -> vibe                           small fix, single file
-grill -> spec -> tdd-task (per task)    multi-file feature, migration
+grill -> vibe                           default: fixes, refactors, edits in one project
+grill -> spec -> tdd-task (per task)    new feature, migration, change across projects
          ... -> review                  before a commit of non-trivial work
 ```
 
@@ -151,7 +151,7 @@ The agent halts and asks. After you approve, create the empty marker file in the
 
 The marker is in the session root (the folder where the session started), also when the agent writes in a git worktree.
 
-`approve-install` is one-shot. `approve-steering` approves one document for 30 minutes: the hook deletes the marker at the first write and writes the approved document to `.agent-local/approve-steering.granted`. In this time, the agent can write the same document again (fixes after validator errors) and its dual-file pair (`<base>.original.md` and the compressed `<base>.md`). A different document needs a new marker. The hook blocks the agent from creating a marker or the grant file. A checkbox tick (`- [ ]` to `- [x]`) in `tasks*.md` needs no marker.
+`approve-install` is one-shot. `approve-steering` approves for 30 minutes each `.steering/` or `.specs/` document whose path the agent listed in its last turn before your reply (the message that you approved), and the document of the first write. The hook deletes the marker at the first write and writes the approved documents to `.agent-local/approve-steering.granted`. In this time, the agent can write these documents again (fixes after validator errors) and their dual-file pairs (`<base>.original.md` and the compressed `<base>.md`). A document that the agent did not list needs a new marker. Security trade-off: the agent writes the list, so read the paths in the message before you create the marker. Antigravity has another transcript format, so there one marker still approves one document. The hook blocks the agent from creating a marker or the grant file. A checkbox tick (`- [ ]` to `- [x]`) in `tasks*.md` needs no marker.
 
 Tested on 2026-12-07:
 
@@ -190,8 +190,10 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items). If the text is truncated, it suggests `memory-tidy` |
 | `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
-| `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. A failure sends Claude back (exit 2). After 3 failed runs in a row, Claude stops and the user gets a message |
-| `post-edit-build.ps1` | PostToolUse | Antigravity only (it has no Stop hook). After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only |
+| `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. In a session that edited code (a file tool edit outside `.agent-local/`, `.steering/`, `.specs/`, and `*.md`), it also checks the Definition of Done items that no other hook enforces: a GRILL block in an assistant message, `ponytail` active (Skill call or its SessionStart hook), and a `.agent-local/*.md` file written after the session started. A failure sends Claude back (exit 2) with the missing items. After 3 failed runs in a row, Claude stops and the user gets a message. Installed on 2026-12-18: the Stop runs before that date were other Stop hooks (cozempic, usage summary) |
+| `post-edit-build.ps1` | PostToolUse | Claude Code and Antigravity. After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only. In Claude Code it gives the error at once, the Stop hook checks the whole change at the end. It found 14 build errors in the sessions of 7 to 18 December |
+| `db-guard.ps1` | PreToolUse (`mcp__.*(sql\|cross_db).*`) | Claude Code only. Blocks a query on a production database if the same query text (whitespace, case, and a trailing `;` ignored) did not run on a non-production connection in this session. Production: `.agent-local/db-environments.json` (`{"production": ["hewa_prod", "FamaPlus"]}`, whole-name regex on `databaseName` or `connectionId`), else a name with `prod` or `live`. A damaged file blocks. The user's approval of production stays a `db-query` rule. `sqlcmd` and `psql` in a shell are not checked |
+| `search-hint.ps1` | PostToolUse (`Grep\|Bash\|PowerShell`) | Claude Code only. Never blocks. After a grep for a PascalCase C# name in C# files, adds a reminder of the Rider tools (`search_symbol`, `find_usages`, `find_implementations`). Only if `.agent-local/local-tools.md` exists. At most 3 times per session |
 
 ## v3 to v4 Mapping
 
@@ -203,7 +205,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Boot evidence block (§3.1) | `BOOT:` line of the SessionStart hook + `Steering:` line of the GRILL block | The hook shows the index summary. The GRILL block shows which steering files Claude read |
 | Steering read scope (§3.2) | `grill` step 3 | Kept |
 | sharp-codemode section reads (§3.3) | Dropped | See `optional/README.md` |
-| Model reminder at boot | `spec` Phase 0 | Only when Spec Mode starts |
+| Model reminder at boot | `spec` Phase 0 | One line, once per session, only when Spec Mode starts |
 | Mode announcement sentences | `grill` step 10 | Mode selected, fixed sentences dropped |
 | Halt conditions (Spec) | `spec` Halt Rules | Kept |
 | Rule of One | `tdd-task` | Kept |
@@ -216,7 +218,7 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Dependency lockdown | `CLAUDE.md` + `pre-tool-guard.ps1` | Now enforced by a hook |
 | Git checkpoints | `vibe` step 9, `spec` Phase 4, `tdd-task` step 10 | Kept |
 | Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept. Agent-neutral text, Claude Code commands in brackets |
-| Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 | Kept as Definition of Done items |
+| Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 + `stop-check.ps1` | Definition of Done items, now checked by the Stop hook together with the GRILL block and `ponytail` |
 | Plugin delegation (§4.12) | Dropped | Main agent works directly |
 | Grill gate, 5 points | `grill` GRILL block + `pre-tool-guard.ps1` playbook gate | Kept. The block is mandatory output. A hook blocks edits until `vibe` or `spec` ran (added after two HEWA sessions skipped the procedure) |
 | Question relay from subagents | `grill` Hard Rules | Kept |

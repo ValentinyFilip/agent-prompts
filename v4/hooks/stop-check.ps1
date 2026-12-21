@@ -2,6 +2,7 @@
 # Check: scripts/check.ps1 of the repository if it exists, else `dotnet build` of each project with a changed *.cs file.
 # Runs only if the working tree changed since the last passed check. Gives up after $maxRuns failed runs in one stop chain,
 # because code that keeps failing needs the user (Rule of 3).
+# Claude Code also checks the Definition of Done items that no other hook enforces (Get-DodFailures), with the same cap.
 param([string]$Agent = 'claude')
 # Continue, not Stop: Windows PowerShell 5.1 turns git stderr warnings (CRLF) into terminating errors.
 # A hook that fails with exit 1 does not block, so Claude would finish without a check.
@@ -18,10 +19,32 @@ $rootKey = [BitConverter]::ToString([Security.Cryptography.SHA1]::Create().Compu
 $passedFile = Join-Path $tmp "v4-stop-check-passed-$rootKey.txt"
 $countFile = Join-Path $tmp "v4-stop-check-count-$($hookInput.session_id).txt"
 
-# Fingerprint of the working tree: status + diff. Same fingerprint as the last pass: nothing new to check.
+# Definition of Done of a session that edited code (a file tool edit outside .agent-local/, .steering/, .specs/, *.md):
+# the GRILL block in an assistant message, ponytail active, and a .agent-local/ file written in this session.
+function Get-DodFailures {
+    $text = if ($isAgy) { $null } else { Read-Transcript }
+    if ($null -eq $text) { return }
+    $edits = [regex]::Matches($text, '"name":"(?:Write|Edit|MultiEdit|NotebookEdit)","input":\{"(?:file_path|notebook_path)":"((?:[^"\\]|\\.)*)"') |
+        ForEach-Object { $_.Groups[1].Value } |
+        Where-Object { $_ -notmatch '(^|[\\/])\.(agent-local|steering|specs)[\\/]' -and $_ -notlike '*.md' }
+    if (-not $edits) { return }
+    # The template in grill/SKILL.md has "Steering: read <files>". Skill text arrives in user lines, so check assistant lines only.
+    $grill = $text -split "`n" | Where-Object { $_ -match '"type":"assistant"' -and $_ -match 'GRILL(\\r)?\\n\s*Steering:(?! read <files>)' } | Select-Object -First 1
+    if (-not $grill) { 'DOD: no GRILL block in this session. Show it (grill step 7) before you finish.' }
+    if (-not ((Test-SkillUsed $text 'ponytail') -or $text -match 'PONYTAIL MODE ACTIVE')) {
+        'DOD: ponytail:ponytail did not run. Invoke it and check your change against its ladder.'
+    }
+    $start = (Get-Item -LiteralPath $transcript).CreationTimeUtc
+    $memory = Get-ChildItem (Join-Path $root '.agent-local') -Filter *.md -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -gt $start }
+    if (-not $memory) { 'DOD: .agent-local/ not updated in this session. Update activeContext.md and sessionProgress.md in Caveman shorthand.' }
+}
+$dod = @(Get-DodFailures)
+
+# Fingerprint of the working tree: status + diff. Same fingerprint as the last pass: build or check.ps1 needs no new run.
 $state = ($status + @(& git -C $root diff HEAD 2>$null)) -join "`n"
 $hash = [BitConverter]::ToString([Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($state))).Replace('-', '')
-if ((Test-Path $passedFile) -and (Get-Content $passedFile -Raw).Trim() -eq $hash) { exit 0 }
+$checked = (Test-Path $passedFile) -and (Get-Content $passedFile -Raw).Trim() -eq $hash
+if ($checked -and -not $dod.Count) { exit 0 }
 
 $runs = if ($hookInput.stop_hook_active -and (Test-Path $countFile)) { [int](Get-Content $countFile -Raw) } else { 0 }
 if ($runs -ge $maxRuns) {
@@ -32,7 +55,9 @@ if ($runs -ge $maxRuns) {
 
 $failures = New-Object System.Collections.Generic.List[string]
 $check = Join-Path $root 'scripts/check.ps1'
-if (Test-Path $check) {
+if ($checked) {
+    # This working tree passed already. Only Definition of Done items failed.
+} elseif (Test-Path $check) {
     Push-Location $root
     $log = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $check 2>&1 | ForEach-Object { "$_" })
     $code = $LASTEXITCODE
@@ -50,9 +75,10 @@ if (Test-Path $check) {
         $failures.Add("BUILD FAILED: $($project.Name)"); $failures.AddRange([string[]]$errors)
     }
 }
+if (-not $checked -and -not $failures.Count) { Set-Content $passedFile $hash }
+foreach ($d in $dod) { $failures.Add($d) }
 
 if (-not $failures.Count) {
-    Set-Content $passedFile $hash
     if (Test-Path $countFile) { Remove-Item $countFile -Force }
     exit 0
 }

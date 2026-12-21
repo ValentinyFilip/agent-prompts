@@ -73,6 +73,24 @@ Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill + vibe' @{ tool_name = 'Edi
 Run 'pre-tool-guard.ps1' 'allow' 'Edit source, scoped spec' @{ tool_name = 'Edit'; transcript_path = $scopedSpec; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit .agent-local, no playbook' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P '.agent-local/activeContext.md') } }
 
+'## pre-tool-guard: one marker for the documents of the approved message'
+# Variant A: one marker approves the documents listed in the agent's last turn before the user's reply.
+$listedTurn = '{"type":"assistant","message":{"content":[{"type":"text","text":"Approve? I write `.specs/f/requirements.md` and C:\\x\\.specs\\f\\design.original.md (pair)."}]}}'
+$laterTurn = '{"type":"assistant","message":{"content":[{"type":"text","text":"Now I also write .specs/f/tasks.md."}]}}'
+$listed = Transcript 'listed' (((SkillLine 'steering-write'), $listedTurn, '{"type":"user","message":{"content":"ok"}}', $laterTurn) -join "`n")
+function Listed($expect, $label, $rel) { Run 'pre-tool-guard.ps1' $expect $label @{ tool_name = 'Write'; transcript_path = $listed; tool_input = @{ file_path = (P $rel) } } }
+Mark 'approve-steering'
+Listed 'allow' 'Write listed document (marker consumed)' '.specs/f/requirements.md'
+Listed 'block' 'Write listed Windows path elsewhere: other root, not granted' '.specs/f/design.md'
+Listed 'block' 'Write document named only after the user reply' '.specs/f/tasks.md'
+Remove-Item "$root/.agent-local/approve-steering.granted"
+$listedTurn = '{"type":"assistant","message":{"content":[{"type":"text","text":"Approve? I write `.specs/f/requirements.md` and .specs/f/design.original.md (pair)."}]}}'
+$listed = Transcript 'listed2' (((SkillLine 'steering-write'), $listedTurn, '{"type":"user","message":{"content":"ok"}}') -join "`n")
+Mark 'approve-steering'
+Listed 'allow' 'Write listed document 1 (marker consumed)' '.specs/f/requirements.md'
+Listed 'allow' 'Write listed document 2 (.md of a listed .original.md pair)' '.specs/f/design.md'
+Remove-Item "$root/.agent-local/approve-steering.granted"
+
 '## pre-tool-guard: shell allow'
 Shell 'allow' 'git status'
 Shell 'allow' 'git commit -m "remove pip install"'
@@ -143,6 +161,49 @@ Run 'antigravity-feedback.ps1' 'allow' 'agy: PreInvocation injects feedback' @{ 
 $ok = -not (Test-Path $fb); if (-not $ok) { $script:failed++ }
 "$(if ($ok) { 'PASS' } else { 'FAIL' }) feedback file cleared after injection"
 
+'## db-guard'
+function SqlInput($db, $q) { @{ connectionId = "c-$db"; databaseName = $db; queryText = $q } }
+function SqlLine($db, $q) { '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"mcp__rider__execute_sql_query","input":' + ((SqlInput $db $q) | ConvertTo-Json -Compress) + '}]}}' }
+function Sql($expect, $label, $db, $q, $tp) { Run 'db-guard.ps1' $expect $label @{ tool_name = 'mcp__rider__execute_sql_query'; transcript_path = $tp; tool_input = (SqlInput $db $q) } }
+$q = 'SELECT TOP 10 Id FROM Orders'
+$sqlNone = Transcript 'sql-none' (SkillLine 'db-query')
+$sqlTested = Transcript 'sql-test' (SqlLine 'shop_test' "select top 10 id`n  from orders;")
+Sql 'allow' 'test database' 'shop_test' $q $sqlNone
+Sql 'block' 'prod database (default pattern), no test run' 'shop_prod' $q $sqlNone
+Sql 'allow' 'prod database, same query ran on test (whitespace, case, ;)' 'shop_prod' $q $sqlTested
+Sql 'block' 'prod database, a different query ran on test' 'shop_prod' 'SELECT Id FROM Users' $sqlTested
+Set-Content "$root/.agent-local/db-environments.json" '{"production": ["Shop"]}'
+Sql 'block' 'config: Shop is production' 'Shop' $q $sqlNone
+Sql 'allow' 'config: ShopTest is not production (whole-name match)' 'ShopTest' $q $sqlNone
+Set-Content "$root/.agent-local/db-environments.json" '{bad'
+Sql 'block' 'damaged config: block' 'ShopTest' $q $sqlNone
+Remove-Item "$root/.agent-local/db-environments.json"
+Run 'db-guard.ps1' 'allow' 'SQL tool without query text' @{ tool_name = 'mcp__rider__list_recent_sql_queries'; tool_input = @{ connectionId = 'c-shop_prod' } }
+
+'## search-hint (never blocks, adds context)'
+$hintSid = 'hint-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+function Hint($want, $label, $tool, $inp) {
+    $env:CLAUDE_PROJECT_DIR = $root
+    $json = @{ session_id = $hintSid; tool_name = $tool; tool_input = $inp } | ConvertTo-Json -Depth 6 -Compress
+    $out = @($json | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks 'search-hint.ps1') 2>&1)
+    $hinted = ($out -join '') -match 'HINT:'
+    $ok = $LASTEXITCODE -eq 0 -and $hinted -eq $want
+    if (-not $ok) { $script:failed++ }
+    '{0} {1,-34} {2,-5} (want {3,-5}) {4}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), 'search-hint.ps1', $(if ($hinted) { 'hint' } else { 'none' }), $(if ($want) { 'hint' } else { 'none' }), $label
+}
+Hint $false 'no .agent-local/local-tools.md: no hint' 'Grep' @{ pattern = 'OrderService'; type = 'cs' }
+Set-Content "$root/.agent-local/local-tools.md" '# Local tools'
+Set-Content "$root/app.sln" ''
+Hint $true 'Grep PascalCase symbol, type cs' 'Grep' @{ pattern = 'class OrderService'; type = 'cs' }
+Hint $false 'Grep lowercase text' 'Grep' @{ pattern = 'todo'; type = 'cs' }
+Hint $false 'Grep symbol in *.md files' 'Grep' @{ pattern = 'OrderService'; glob = '*.md' }
+Hint $true 'Bash grep symbol, --include=*.cs' 'Bash' @{ command = 'grep -rn "IOrderRepository" src --include=*.cs' }
+Hint $false 'Bash grep symbol, --include=*.json' 'Bash' @{ command = 'grep -rn "OrderService" . --include=*.json' }
+Hint $false 'Bash git status: not a search' 'Bash' @{ command = 'git status' }
+Hint $true 'PowerShell Select-String symbol in a repo with *.sln' 'PowerShell' @{ command = 'Select-String -Path src -Pattern OrderService' }
+Hint $false 'fourth hint in a session: suppressed' 'Grep' @{ pattern = 'OrderService'; type = 'cs' }
+Remove-Item "$root/.agent-local/local-tools.md", "$root/app.sln"
+
 '## validate-steering'
 Run 'validate-steering.ps1' 'allow' 'valid steering file' @{ tool_name = 'Write'; tool_input = @{ file_path = (P '.steering/tech.md') } }
 Set-Content "$root/.steering/bad.md" "---`nid: `"Bad_Id`"`n---"
@@ -177,6 +238,21 @@ Set-Content "$root/scripts/check.ps1" '"check failed on purpose"; exit 1'
 StopRun 'block' 'scripts/check.ps1 fails'
 Set-Content "$root/scripts/check.ps1" 'exit 0'
 StopRun 'allow' 'scripts/check.ps1 passes'
+
+'## stop-check: Definition of Done (transcript)'
+$editCode = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"' + (P 'app/Ok.cs') + '"}}]}}'
+$editDoc = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"' + (P 'docs/a.md') + '"}}]}}'
+$grillShown = '{"type":"assistant","message":{"content":[{"type":"text","text":"```text\nGRILL\nSteering: skipped\nMode: vibe\n```"}]}}'
+$grillTemplate = '{"type":"user","isMeta":true,"message":{"content":[{"type":"text","text":"   GRILL\n   Steering: read <files> | skipped <files>"}]}}'
+function DodRun($expect, $label, $tp) { Run 'stop-check.ps1' $expect $label @{ session_id = $sid; stop_hook_active = $false; cwd = $root; transcript_path = $tp } }
+DodRun 'block' 'code edit, no GRILL, no ponytail, no .agent-local update' (Transcript 'dod-none' $editCode)
+DodRun 'block' 'code edit, only the grill template (user line) + ponytail' (Transcript 'dod-template' ($editCode, $grillTemplate, (SkillLine 'ponytail:ponytail') -join "`n"))
+DodRun 'allow' 'docs edit only: no DoD check' (Transcript 'dod-docs' $editDoc)
+$dodOk = Transcript 'dod-ok' ($editCode, $grillShown, (SkillLine 'ponytail:ponytail') -join "`n")
+(Get-Item "$root/.agent-local/activeContext.md").LastWriteTimeUtc = [DateTime]::UtcNow.AddMinutes(1)
+DodRun 'allow' 'code edit, GRILL shown, ponytail, .agent-local updated' $dodOk
+$dodHook = Transcript 'dod-hook' ($editCode, $grillShown, '{"type":"attachment","attachment":{"content":"PONYTAIL MODE ACTIVE"}}' -join "`n")
+DodRun 'allow' 'ponytail active through its SessionStart hook' $dodHook
 
 Remove-Item $root -Recurse -Force
 "`nRESULT: $(if ($script:failed) { "$($script:failed) FAILED" } else { 'all passed' })"

@@ -8,6 +8,7 @@ description: Use before any SQL query against a database (Rider database tools, 
 ## Steps
 
 1. Identify the database: the connection, the database name, and the environment. Treat it as production if:
+   - `.agent-local/db-environments.json` lists it (`{"production": ["<database name or connectionId regex>"]}`, whole-name match, case ignored),
    - the name or the connection contains `prod` or `live`,
    - the steering or the user says that it is production,
    - you are not sure.
@@ -27,6 +28,7 @@ description: Use before any SQL query against a database (Rider database tools, 
 
 ## Hard Rules
 
+- The `db-guard` hook blocks an MCP SQL query on production if the same query did not run on a non-production connection in this session. If a production database is not in `.agent-local/db-environments.json` and its name has no `prod` or `live`, ask the user to add it.
 - Never run a query on production without the user's approval in this session.
 - Never run a query on production that did not pass on test first.
 - Never run a data change.

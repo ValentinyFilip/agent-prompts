@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: Use for a minor bug fix, styling tweak, config edit, or single-file change. Skips .specs/ planning documents but keeps the compact grill, verification by build or test, and the git checkpoint.
+description: Default playbook for a task that changes files - a bug fix, a refactor, a config or docs edit, also across several files of one project. Use spec instead only for a new feature, a migration, or a change across projects. Skips .specs/ planning documents but keeps the compact grill, verification by build or test, and the git checkpoint.
 ---
 
 # Vibe Mode

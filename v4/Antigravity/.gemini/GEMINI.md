@@ -20,7 +20,7 @@ To invoke a skill, read its `SKILL.md` with `read_file`, then do its steps. Skil
 - Dependency lockdown: never install a package without written user permission. A hook enforces it.
 - `.steering/` and `.specs/` writes: halt for approval first. A hook enforces it. The user creates the approval marker in a terminal or File Explorer.
 - Production database: never run a query yourself. Use `db-query`.
-- Never commit without approval. Propose the message after `git status`.
+- Never commit without approval. Propose the message after `git status`. Exception: in `spec` continuous mode, the approval of `tasks.md` approves the wave commits.
 - Show the `BOOT:` line from the session start context as the first line of your first reply.
 - `HOOK FEEDBACK` in the context is a build or validator error from your last edit. Fix it before you continue.
 
@@ -31,8 +31,8 @@ Reply in the language of the user's last message. Czech: invoke `controlled-czec
 ## Playbooks
 
 - `grill`: start of every task. Steering selection + 5-point check.
-- `spec`: multi-file feature, migration, complex logic. Halts after requirements, design, tasks.
-- `vibe`: small fix or single-file edit.
+- `spec`: new feature, migration, change across projects, or the user asks for spec. Halts after requirements, design, tasks.
+- `vibe`: default for every other task that changes files.
 - `tdd-task`: run one spec sub-task red -> green -> refactor.
 - `steering-write`: create/update `.steering/` or `.specs/` files.
 - `investigate`: locate code, map an area.

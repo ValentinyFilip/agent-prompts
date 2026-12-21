@@ -1,6 +1,21 @@
 # Steering Document Templates
 
-Each document starts with the six-field frontmatter (see `SKILL.md`). Use these `##` sections. Omit a section only if the user confirms it does not apply.
+Each document starts with this frontmatter. Copy it exactly and replace only the text in `<>`. Keep the quotes, the field order, the inline `tags` array, and the blank line after the closing `---`. In dual-file mode, both files get the same bytes.
+
+```text
+---
+id: "<kebab-case-id>"
+title: "<Human Readable Title>"
+description: "<one or two sentences>"
+applies_to: "<glob-or-path>"
+tags: ["<kebab-tag>"]
+last_updated: "YYYY-MM-DD"
+---
+
+# <Heading from the template below>
+```
+
+Use these `##` sections. Omit a section only if the user confirms it does not apply.
 
 ## product (`.steering/product`)
 

@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Use for a multi-file feature, a database migration, an architecture addition, or complex logic. Runs requirements -> design -> tasks in .specs/<feature>/ with a halt for user approval after each phase, then hands off to tdd-task.
+description: Use only for a new feature, a database migration, a change across more than one project, or when the user asks for spec. Not for fixes or refactors inside one project (use vibe). Runs requirements -> design -> tasks in .specs/<feature>/ with a halt for user approval after each phase, then hands off to tdd-task.
 ---
 
 # Spec Mode
@@ -9,7 +9,7 @@ Prerequisite: `grill` is done and selected `spec`. Write all files with the `ste
 
 ## Phase 0: Reminder
 
-Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (Claude Code: /model opus, /effort high or xhigh).`
+If this reminder is not in this session yet, show this one line: `💡 Spec: strongest model, high effort (/model opus, /effort high).`
 
 ## Phase 1: Requirements
 
@@ -25,7 +25,7 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 2. Each correctness property must trace to a requirement id.
 3. Each new or changed database query names only tables and columns that you found in the schema.
 4. Halt. Wait for explicit approval.
-5. After approval, show: `💡 Spec design approved. Before Wave-based Task Planning, switch to a standard model with medium reasoning (Claude Code: /model sonnet, /effort medium).`
+5. After approval, show: `💡 Tasks: /model sonnet, /effort medium.`
 
 ## Phase 3: Tasks
 
@@ -33,12 +33,16 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 2. Start with Wave 0: acceptance tests that prove the requirements from the user's view. The user locks them with a deny rule, so the implementation cannot change a test to make it pass. Then order waves by dependency: database -> backend -> integration/API -> UI.
 3. Give each sub-task one verification command. A sub-task that adds or changes a database query also runs it read-only on a test or development database. If an old implementation exists, the sub-task compares the results with it.
 4. Halt. Wait for explicit approval.
-5. After approval, show: `💡 Task planning approved. Before the first TDD Wave, switch to a standard or fast model (Claude Code: /model sonnet, /effort medium or low).`
+5. After approval, show: `💡 Waves: /model sonnet, /effort medium or low.`
+6. The approval of `tasks.md` starts continuous mode (Phase 4), unless the user asks to halt after each wave.
 
 ## Phase 4: Execution
 
 1. Run `tdd-task` for each sub-task, one at a time, in wave order.
-2. At the end of each wave: run `git status`, propose a commit message, wait for approval.
+2. At the end of each wave:
+   - Continuous mode (default after `tasks.md` approval, or when the user says "do not ask after a wave"): run `git status`, commit the wave as `feat(<feature>): wave <n> - <summary>`, and start the next wave. Do not ask.
+   - Halt mode (the user asked to halt after each wave): run `git status`, propose a commit message, wait for approval.
+   - In both modes, halt only per the Halt Rules.
 3. After the last wave: run the `review` skill on the feature diff. If the feature touches authentication, user input, SQL, files, secrets, or a public endpoint, run also `review-security`. This session wrote the code, so both reviews run in agents, in parallel. Show the findings. Fix the blockers. One review round is enough.
 4. If the project has a `verify` skill, follow it for the changed flows.
 5. In the final summary, give the evidence for each requirement: a test, a query result, or a run. Mark each requirement without evidence as not verified. A change in a flow is verified only if the full flow ran, not only the changed lines.
@@ -46,6 +50,7 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 ## Halt Rules
 
 - Never start the next phase without explicit approval of the current file.
+- In Phase 4, halt only if: a verification fails three times on the same error (Rule of 3), a requirement or the design is unclear or contradicts the code, a step needs an approval marker or a production query, or the user asked to halt.
 - If the user asks for changes, edit the file and halt again.
 - If a halt is open, state it in the last line of the reply.
 
@@ -56,4 +61,4 @@ Show: `💡 Before Phase 1, switch to the strongest model with high reasoning (C
 - [ ] Every sub-task is ticked `[x]` with its verification passed.
 - [ ] Review findings shown to the user.
 - [ ] Each requirement has evidence, or the summary marks it as not verified.
-- [ ] `git status` shown and a commit message proposed for each wave.
+- [ ] Each wave committed (continuous mode) or its commit message proposed (halt mode).

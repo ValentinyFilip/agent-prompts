@@ -1,8 +1,10 @@
 # PreToolUse hook: block .steering/.specs writes and package installs without an approval marker.
 # The user creates an empty marker file: .agent-local/approve-steering or .agent-local/approve-install.
 # CLI: `! touch <marker>` (a ! command fires no hook). Desktop app: own terminal or File Explorer (! does not run there).
-# approve-install: one-shot. approve-steering: approves one document for 30 minutes ($grantMinutes). The document is
-# <base>.md and <base>.original.md (dual-file pair), so the original, its compressed copy, and validator fixes need one marker.
+# approve-install: one-shot. approve-steering: approves for 30 minutes ($grantMinutes) the written document and each
+# .steering/.specs document that the agent listed in its last turn before the user's last message (the approved message).
+# A document is <base>.md and <base>.original.md (dual-file pair), so the original, its compressed copy, and validator fixes
+# need one marker.
 # The hook deletes the marker on use and blocks the agent from creating a marker or the grant file. Block() is in agent-io.ps1.
 param([string]$Agent = 'claude')
 $ErrorActionPreference = 'Stop'
@@ -31,12 +33,34 @@ function Get-DocKey([string]$p) {
     (([IO.Path]::GetFullPath($p) -replace '\\', '/') -replace '(\.original)?\.md$', '').ToLowerInvariant()
 }
 
+# Keys of the .steering/.specs documents in the agent's last turn before the user's last message: the message the user
+# approved with the marker. Claude Code only: Antigravity transcripts have another format, so the grant there is one document.
+function Get-ListedDocKeys {
+    $text = if ($isAgy) { $null } else { Read-Transcript }
+    if (-not $text) { return }
+    $lines = $text -split "`n"
+    $seenUser = $false
+    $said = New-Object System.Collections.Generic.List[string]
+    for ($i = $lines.Count - 1; $i -ge 0; $i--) {
+        $l = $lines[$i]
+        if ($l -match '"type":"user"' -and $l -notmatch '"tool_result"' -and $l -notmatch '"isMeta":true') {
+            if ($seenUser -and $said.Count) { break }
+            $seenUser = $true; continue
+        }
+        if (-not $seenUser -or $l -notmatch '"type":"assistant"' -or $l -notmatch '"type":"text"') { continue }
+        try { ($l | ConvertFrom-Json).message.content | Where-Object { $_.type -eq 'text' } | ForEach-Object { $said.Add($_.text) } } catch { }
+    }
+    [regex]::Matches(($said -join "`n"), '[^\s`''"<>|*()\[\]]*\.(?:steering|specs)[\\/][^\s`''"<>|*()\[\]]+?\.md(?![\w.])') |
+        ForEach-Object { Get-DocKey $_.Value }
+}
+
 function Use-SteeringApproval([string]$p, $what) {
     $key = Get-DocKey $p
     $marker = Join-Path $root '.agent-local/approve-steering'
     if (Test-Path $marker) {
         Remove-Item $marker -Force
-        Set-Content -LiteralPath $grantFile -Value @([DateTime]::UtcNow.Ticks, $key) -Encoding UTF8
+        $keys = @($key) + @(Get-ListedDocKeys) | Select-Object -Unique
+        Set-Content -LiteralPath $grantFile -Value (@([DateTime]::UtcNow.Ticks) + $keys) -Encoding UTF8
         return
     }
     if (Test-Path -LiteralPath $grantFile) {
@@ -44,11 +68,11 @@ function Use-SteeringApproval([string]$p, $what) {
         try {
             $grant = @(Get-Content -LiteralPath $grantFile -Encoding UTF8)
             $age = [TimeSpan]::FromTicks([DateTime]::UtcNow.Ticks - [long]$grant[0])
-            $granted = $grant.Count -ge 2 -and $grant[1] -eq $key -and $age.TotalMinutes -lt $grantMinutes
+            $granted = $grant.Count -ge 2 -and (@($grant | Select-Object -Skip 1) -contains $key) -and $age.TotalMinutes -lt $grantMinutes
         } catch { $granted = $false }
         if ($granted) { return }
     }
-    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. One approval covers this document and its .original.md pair for $grantMinutes minutes. $(Get-MarkerHelp 'approve-steering')"
+    Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. One marker covers, for $grantMinutes minutes, this document, its .original.md pair, and each .steering/.specs document path that you list in the message that the user approves. $(Get-MarkerHelp 'approve-steering')"
 }
 
 $guardedPath = '(^|[\\/])\.(steering|specs)([\\/]|$)'
@@ -58,12 +82,8 @@ $markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)(\.granted)?
 # grill alone does not count: it ends by invoking vibe or spec.
 # Fails open when the transcript is missing. An escaped mention (\"skill\") in text does not match.
 function Test-PlaybookStarted {
-    if (-not $transcript -or -not (Test-Path -LiteralPath $transcript)) { return $true }
-    # The running agent keeps the transcript open for writing (Antigravity in Air): share ReadWrite, or the open fails.
-    try {
-        $fs = [IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite, Delete')
-        try { $text = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
-    } catch { return $true }
+    $text = Read-Transcript
+    if ($null -eq $text) { return $true }
     Test-SkillUsed $text '(vibe|spec|tdd-task|steering-write)'
 }
 

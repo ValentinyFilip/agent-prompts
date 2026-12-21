@@ -74,6 +74,16 @@ function Get-NearestProject([string]$path) {
     }
 }
 
+# Full transcript text, or $null if it is missing or cannot be read.
+# The running agent keeps the transcript open for writing (Antigravity in Air): share ReadWrite, or the open fails.
+function Read-Transcript {
+    if (-not $transcript -or -not (Test-Path -LiteralPath $transcript)) { return $null }
+    try {
+        $fs = [IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite, Delete')
+        try { return (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
+    } catch { return $null }
+}
+
 function Get-FeedbackFile { Join-Path ([IO.Path]::GetTempPath()) "v4-hook-feedback-$($hookInput.conversationId).txt" }
 
 # Antigravity: a transcript line that reads a SKILL.md with a file tool, or the user's /<skill> command.

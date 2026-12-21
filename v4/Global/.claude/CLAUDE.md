@@ -20,7 +20,7 @@ Each rule gives its reason. The reason also tells where the rule does not apply.
 - Install a package only with written user permission, because each new dependency is a team decision. A hook enforces it.
 - Halt for approval before you write to `.steering/` or `.specs/`, because these files steer all later sessions. A hook enforces it.
 - Production database: use `db-query`. Run each query on test first, and on production only with user approval, because a wrong production query can lock tables or expose data.
-- Commit only after the user approves the message, because the user reviews each commit. Show `git status` first. A permission rule asks before `git push`, because a push leaves the machine.
+- Commit only after the user approves the message, because the user reviews each commit. Show `git status` first. Exception: in `spec` continuous mode, the approval of `tasks.md` approves the wave commits. A permission rule asks before `git push`, because a push leaves the machine.
 - Git attribution: no claude.ai session link, no `Claude-Session:` trailer. `Co-Authored-By: Claude` and "Generated with Claude Code" are allowed.
 - Deny rules in `settings.json` block secret files and git commands that discard work. Do not reach the same result with a script or another command, because the deny rule exists for exactly that result.
 
@@ -31,8 +31,8 @@ Reply in the language of the user's last message. Czech: invoke `controlled-czec
 ## Playbooks
 
 - `grill`: start of a task that changes files. Steering selection + 5-point check.
-- `spec`: multi-file feature, migration, complex logic. Halts after requirements, design, tasks.
-- `vibe`: small fix or single-file edit.
+- `spec`: new feature, migration, change across projects, or the user asks for spec. Halts after requirements, design, tasks.
+- `vibe`: default for every other task that changes files.
 - `tdd-task`: run one spec sub-task red -> green -> refactor.
 - `steering-write`: create/update `.steering/` or `.specs/` files.
 - `investigate`: locate code, map an area.

@@ -26,7 +26,7 @@ Input: one sub-task id from `.specs/<feature>/tasks.md`. Read its correctness pr
 7. Tick the sub-task `[x]` in `tasks.md` right after verification passes. In dual-file mode, tick the same line in `tasks.original.md`. This tick needs no approval marker: see `steering-write`.
 8. Update `.agent-local/sessionProgress.md` in Caveman shorthand.
 9. Only now start the next sub-task. Never batch sub-tasks.
-10. If this sub-task closes a wave: run `git status`, propose a commit message, wait.
+10. If this sub-task closes a wave, follow `spec` Phase 4 step 2: in continuous mode commit the wave and start the next sub-task without a question, in halt mode propose a commit message and wait.
 
 ## Definition of Done
 

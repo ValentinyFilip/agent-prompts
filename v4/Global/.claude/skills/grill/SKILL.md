@@ -33,11 +33,11 @@ description: Use at the start of a task that changes files, before the first edi
    Mode: vibe | spec
    ```
 
-8. If a point is unclear, write `?` in its line. Ask about the unclear points only, in one message. Wait for the answer.
-9. Select the mode:
-    - Multi-file feature, DB migration, complex logic: `spec`.
-    - Small fix, styling, single-file edit: `vibe`.
-    - Unclear: ask "Spec or Vibe?".
+8. If a point is unclear, write `?` in its line. Ask about the unclear points only, in one message. Wait for the answer. The mode is never an unclear point (step 9).
+9. Select the mode. Do not ask about the mode:
+    - The user named the mode in the request ("vibe", "spec", "vibe mode"): use it.
+    - `spec` only if the task changes more than one project, adds a new feature, or is a database migration.
+    - Every other task: `vibe` (default). Multi-file fixes and refactors inside one project are `vibe`.
 10. Invoke the selected skill (`vibe` or `spec`) now. A hook blocks file edits until one of them runs.
 
 ## Hard Rules
