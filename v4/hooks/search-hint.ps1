@@ -8,7 +8,7 @@ trap { exit 0 }
 . (Join-Path $PSScriptRoot 'agent-io.ps1')
 
 $maxHints = 3
-if (-not (Test-Path (Join-Path $root '.agent-local/local-tools.md'))) { exit 0 }
+if (-not (Test-Path (Join-Path $agentLocal 'local-tools.md'))) { exit 0 }
 $hasSln = [bool](Get-ChildItem $root -Filter *.sln* -File | Select-Object -First 1)
 
 if ($tool -eq 'Grep') {

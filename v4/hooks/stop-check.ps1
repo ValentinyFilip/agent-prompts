@@ -36,8 +36,7 @@ function Get-DodFailures {
         'DOD: ponytail:ponytail did not run. Invoke it and check your change against its ladder.'
     }
     $start = (Get-Item -LiteralPath $transcript).CreationTimeUtc
-    # The session can start in a subfolder (src/Api); .agent-local/ is usually at the repository top.
-    $memory = Get-ChildItem (@($root, $top) | Select-Object -Unique | ForEach-Object { Join-Path $_ '.agent-local' }) -Filter *.md -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -gt $start }
+    $memory = Get-ChildItem $agentLocal -Filter *.md -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -gt $start }
     if (-not $memory) { 'DOD: .agent-local/ not updated in this session. Update activeContext.md and sessionProgress.md in Caveman shorthand.' }
 }
 $dod = @(Get-DodFailures)

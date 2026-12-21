@@ -11,17 +11,17 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'agent-io.ps1')
 
 $grantMinutes = 30
-$grantFile = Join-Path $root '.agent-local/approve-steering.granted'
+$grantFile = Join-Path $agentLocal 'approve-steering.granted'
 
 function Get-MarkerHelp($name) {
-    $marker = Join-Path $root ".agent-local/$name"
-    $how = if ($isAgy) { 'The user creates it in a terminal or File Explorer.' } else { "CLI: ! touch .agent-local/$name. Desktop app: own terminal or File Explorer (! does not run there)." }
+    $marker = Join-Path $agentLocal $name
+    $how = if ($isAgy) { 'The user creates it in a terminal or File Explorer.' } else { "CLI: ! touch `"$marker`". Desktop app: own terminal or File Explorer (! does not run there)." }
     # A git worktree outside the session root still uses the marker in the session root.
     "After the user approves, the user creates the empty file $marker (session root, also for a git worktree). $how Then retry."
 }
 
 function Use-Marker($name, $what) {
-    $marker = Join-Path $root ".agent-local/$name"
+    $marker = Join-Path $agentLocal $name
     # return, not exit: the next segments of a shell command still need their checks.
     if (Test-Path $marker) { Remove-Item $marker -Force; return }
     Block "BLOCKED: $what needs approval. Halt and show the user what you want to do. $(Get-MarkerHelp $name)"
@@ -56,7 +56,7 @@ function Get-ListedDocKeys {
 
 function Use-SteeringApproval([string]$p, $what) {
     $key = Get-DocKey $p
-    $marker = Join-Path $root '.agent-local/approve-steering'
+    $marker = Join-Path $agentLocal 'approve-steering'
     if (Test-Path $marker) {
         Remove-Item $marker -Force
         $keys = @($key) + @(Get-ListedDocKeys) | Select-Object -Unique

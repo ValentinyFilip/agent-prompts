@@ -2,7 +2,7 @@
 # Claude Code: stdin {tool_name, tool_input, transcript_path, cwd}. Block or feedback = exit 2 + stderr.
 # Antigravity: stdin {toolCall{name,args}, transcriptPath, workspacePaths, conversationId}. Block = exit 0 + {"decision":"deny","reason"}.
 #   PostToolUse output cannot reach the agent, so feedback goes to a temp file. antigravity-feedback.ps1 (PreInvocation) injects it.
-# Sets: $hookInput, $tool (Claude Code tool name), $ti (file_path, command, old_string, new_string), $root, $transcript.
+# Sets: $hookInput, $tool (Claude Code tool name), $ti (file_path, command, old_string, new_string), $root, $agentLocal, $transcript.
 
 $isAgy = $Agent -eq 'antigravity'
 $hookInput = if ([Console]::IsInputRedirected) { [Console]::In.ReadToEnd() | ConvertFrom-Json } else { [pscustomobject]@{} }
@@ -45,6 +45,14 @@ if ($isAgy) {
     if (-not $root) { $root = $hookInput.cwd }
 }
 if (-not $root) { $root = (Get-Location).Path }
+
+# .agent-local/ of the session root. A session that starts in a subfolder (src/Api) uses the one at the git top.
+$agentLocal = Join-Path $root '.agent-local'
+if (-not (Test-Path -LiteralPath $agentLocal)) {
+    # try: with $ErrorActionPreference = 'Stop', Windows PowerShell 5.1 turns git stderr (not a repository) into an error.
+    try { $gitTop = & git -C $root rev-parse --show-toplevel 2>$null } catch { $gitTop = $null }
+    if ($gitTop -and (Test-Path -LiteralPath (Join-Path $gitTop.Trim() '.agent-local'))) { $agentLocal = Join-Path $gitTop.Trim() '.agent-local' }
+}
 
 # PreToolUse: stop the tool call with a message for the agent.
 function Block($msg) {

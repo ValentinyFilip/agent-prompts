@@ -13,7 +13,7 @@ function Format-Query([string]$q) { ($q -replace '\s+', ' ').Trim().TrimEnd(';')
 $query = Get-Query $ti
 if (-not $query) { exit 0 }
 
-$config = Join-Path $root '.agent-local/db-environments.json'
+$config = Join-Path $agentLocal 'db-environments.json'
 $patterns = @('.*(prod|live).*')
 if (Test-Path -LiteralPath $config) {
     # A damaged config must not allow production queries: block until the user fixes it.

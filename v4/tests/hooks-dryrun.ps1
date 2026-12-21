@@ -239,6 +239,18 @@ StopRun 'block' 'scripts/check.ps1 fails'
 Set-Content "$root/scripts/check.ps1" 'exit 0'
 StopRun 'allow' 'scripts/check.ps1 passes'
 
+'## subfolder session (src/Api): .agent-local/ at the git top'
+$sub = "$root/app"
+$env:CLAUDE_PROJECT_DIR = $sub
+$ctx = @('{}' | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Hooks 'session-start-steering-index.ps1') 2>&1) -join "`n"
+$ok = $ctx -match 'ACTIVE CONTEXT'; if (-not $ok) { $script:failed++ }
+"$(if ($ok) { 'PASS' } else { 'FAIL' }) session-start-steering-index.ps1   subfolder: activeContext.md from the git top"
+Set-Content "$root/.agent-local/db-environments.json" '{"production": ["Shop"]}'
+Run 'db-guard.ps1' 'block' 'subfolder: config at the git top, Shop is production' @{ tool_name = 'mcp__rider__execute_sql_query'; transcript_path = $sqlNone; tool_input = (SqlInput 'Shop' $q) } $sub
+Remove-Item "$root/.agent-local/db-environments.json"
+Mark 'approve-install'
+Run 'pre-tool-guard.ps1' 'allow' 'subfolder: pip install with the marker at the git top' @{ tool_name = 'Bash'; tool_input = @{ command = 'pip install requests' } } $sub
+
 '## stop-check: Definition of Done (transcript)'
 $editCode = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"' + (P 'app/Ok.cs') + '"}}]}}'
 $editDoc = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"' + (P 'docs/a.md') + '"}}]}}'

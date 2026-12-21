@@ -22,12 +22,12 @@ if (Test-Path $steering) {
     $out.Add('STEERING INDEX: .steering/ absent.')
 }
 
-$active = Join-Path $root '.agent-local/activeContext.md'
+$active = Join-Path $agentLocal 'activeContext.md'
 if (Test-Path $active) {
     $out.Add('ACTIVE CONTEXT (.agent-local/activeContext.md):')
     $out.AddRange([string[]](Get-Content $active -Encoding UTF8))
 }
-$progress = Join-Path $root '.agent-local/sessionProgress.md'
+$progress = Join-Path $agentLocal 'sessionProgress.md'
 if (Test-Path $progress) {
     $open = @(Get-Content $progress -Encoding UTF8 | Where-Object { $_ -match '^\s*- \[ \]' })
     $out.Add("OPEN ITEMS (.agent-local/sessionProgress.md): $($open.Count)")
