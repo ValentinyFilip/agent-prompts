@@ -199,6 +199,11 @@ Sql 'allow' 'test database' 'shop_test' $q $sqlNone
 Sql 'block' 'prod database (default pattern), no test run' 'shop_prod' $q $sqlNone
 Sql 'allow' 'prod database, same query ran on test (whitespace, case, ;)' 'shop_prod' $q $sqlTested
 Sql 'block' 'prod database, a different query ran on test' 'shop_prod' 'SELECT Id FROM Users' $sqlTested
+# The hook must read stdin as UTF-8. The letters are char codes, because this file has no BOM.
+$czech = "SELECT Id FROM Orders WHERE Name = N'P$([char]0x159)ed$([char]0xE1)vka $([char]0x17E)lu$([char]0x165)'"
+$sqlCzech = Transcript 'sql-czech' (SqlLine 'shop_test' $czech)
+Sql 'allow' 'prod database, query with Czech letters ran on test' 'shop_prod' $czech $sqlCzech
+Sql 'block' 'prod database, the test query differs only in a Czech letter' 'shop_prod' $czech.Replace([char]0x159, 'r') $sqlCzech
 Set-Content "$root/.agent-local/db-environments.json" '{"production": ["Shop"]}'
 Sql 'block' 'config: Shop is production' 'Shop' $q $sqlNone
 Sql 'allow' 'config: ShopTest is not production (whole-name match)' 'ShopTest' $q $sqlNone

@@ -17,7 +17,7 @@ $config = Join-Path $agentLocal 'db-environments.json'
 $patterns = @('.*(prod|live).*')
 if (Test-Path -LiteralPath $config) {
     # A damaged config must not allow production queries: block until the user fixes it.
-    try { $patterns = @((Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).production | Where-Object { $_ }) }
+    try { $patterns = @((Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json).production | Where-Object { $_ }) }
     catch { Block "BLOCKED: $config is not valid JSON. Ask the user to fix it. Format: {`"production`": [`"<database or connection id regex>`"]}" }
 }
 function Test-Production($i) {

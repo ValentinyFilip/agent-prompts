@@ -5,7 +5,8 @@
 # Sets: $hookInput, $tool (Claude Code tool name), $ti (file_path, command, old_string, new_string), $root, $agentLocal, $transcript.
 
 $isAgy = $Agent -eq 'antigravity'
-$hookInput = if ([Console]::IsInputRedirected) { [Console]::In.ReadToEnd() | ConvertFrom-Json } else { [pscustomobject]@{} }
+# stdin is UTF-8. [Console]::In decodes it with the OEM code page, which breaks letters such as r with caron.
+$hookInput = if ([Console]::IsInputRedirected) { (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json } else { [pscustomobject]@{} }
 if (-not $hookInput) { $hookInput = [pscustomobject]@{} }
 
 # Antigravity args can be JSON-encoded strings ("\"C:\\x\""). Decode them.
