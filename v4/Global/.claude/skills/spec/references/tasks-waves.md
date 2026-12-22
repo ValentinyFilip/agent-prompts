@@ -9,7 +9,7 @@ last_updated: "YYYY-MM-DD"
 
 # <Feature> Tasks
 
-Rules: one sub-task at a time. Tick `[x]` right after its verification passes. Commit proposal at the end of each wave.
+Rules: one sub-task at a time. Tick `[x]` right after its verification passes. At the end of each wave, commit per `spec` Phase 4.
 
 ## Wave 0: Acceptance Tests
 
@@ -32,4 +32,4 @@ Rules: one sub-task at a time. Tick `[x]` right after its verification passes. C
 
 ## Wave 4: Review
 
-- [ ] 4.1 Run the `review` skill on the feature diff. Fix or record each blocker.
+- [ ] 4.1 Run the reviews per `spec` Phase 4 step 3. Fix or record each blocker.

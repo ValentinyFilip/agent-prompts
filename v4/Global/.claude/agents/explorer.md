@@ -1,7 +1,7 @@
 ---
 name: explorer
 description: Use to map a broad repository area or locate code when the search needs more than about 15 files to read. Read-only. Returns a short evidence summary, never file contents.
-tools: Read, Grep, Glob
+tools: Read, Grep, Glob, mcp__rider__search_symbol, mcp__rider__get_symbol_info, mcp__rider__find_usages, mcp__rider__find_implementations
 model: haiku
 ---
 

@@ -82,6 +82,59 @@ function Get-NearestProject([string]$path) {
     }
 }
 
+# Split a shell command into segments (arrays of tokens). Quoted strings stay one token, so text inside quotes never counts
+# as a command or operator.
+# shortcut: no escape handling, no subshells, no `bash -c "..."`; a crafted command can evade it.
+function Split-ShellCommand([string]$cmd) {
+    $segments = New-Object System.Collections.Generic.List[object]
+    $current = New-Object System.Collections.Generic.List[string]
+    foreach ($m in [regex]::Matches($cmd, '"[^"]*"|''[^'']*''|&&|\|\||[;|\r\n]|\d?>>?|[^\s"''<>;|&]+')) {
+        if ($m.Value -match '^(&&|\|\||[;|\r\n])$') { if ($current.Count) { $segments.Add($current.ToArray()) }; $current.Clear() }
+        else { $current.Add($m.Value) }
+    }
+    if ($current.Count) { $segments.Add($current.ToArray()) }
+    return , $segments
+}
+
+function Unquote($t) { if ($t -match '^(["''])(.*)\1$') { $Matches[2] } else { $t } }
+
+# Full path of a shell path argument, or $null if it cannot be known (variable, ~) or is a POSIX path such as /tmp.
+function Resolve-ShellPath([string]$p, $base) {
+    if (-not $p -or $p -match '[$`%]|^~') { return $null }
+    $p = $p -replace '^/([A-Za-z])(/|$)', '$1:/'
+    if ($p.StartsWith('/')) { return $null }
+    # Windows PowerShell 5.1 throws on wildcards in a path.
+    $p = $p -replace '[*?]', '_'
+    try {
+        if (-not [IO.Path]::IsPathRooted($p)) { if (-not $base) { return $null }; $p = Join-Path $base $p }
+        [IO.Path]::GetFullPath($p)
+    } catch { $null }
+}
+
+# Source and config files of the project that a shell command writes: redirects, writer commands, and sed -i / perl -i.
+# Heredoc and here-string bodies are data, not commands.
+# shortcut: a write inside a script (python - <<EOF, [IO.File]::WriteAllText) or through xargs is not seen, parse it if it bites.
+$writers = 'Set-Content', 'Add-Content', 'Out-File', 'New-Item', 'Copy-Item', 'Move-Item', 'tee', 'touch', 'cp', 'mv'
+function Get-ShellWriteTargets([string]$cmd, [string]$cwd) {
+    $cmd = [regex]::Replace($cmd, '(?s)<<-?\s*(["'']?)(\w+)\1([^\n]*)\n.*?(?:(?<=\n)\s*\2(?=\s|$)|$)', '$3')
+    $cmd = [regex]::Replace($cmd, '(?s)@(["''])\r?\n.*?\r?\n\1@', 'text')
+    $source = '\.(cs|csproj|razor|cshtml|props|targets|slnx?|tsx?|jsx?|css|scss|html|sql|json|ya?ml|xml|config|ps1|psm1|sh|py|md)$'
+    $top = [IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+    $base = if ($cwd) { $cwd } else { $root }
+    foreach ($seg in (Split-ShellCommand $cmd)) {
+        $words = @($seg | Select-Object -Skip 1 | Where-Object { $_ -notmatch '^-' })
+        if ($seg[0] -in 'cd', 'pushd', 'Set-Location') { $base = if ($words.Count) { Resolve-ShellPath (Unquote $words[-1]) $base }; continue }
+        $targets = @(for ($i = 0; $i + 1 -lt $seg.Count; $i++) { if ($seg[$i] -match '^\d?>>?$') { $seg[$i + 1] } })
+        if ($seg[0] -in 'cp', 'mv', 'Copy-Item', 'Move-Item') { $targets += $words | Select-Object -Last 1 }
+        elseif ($seg[0] -in $writers) { $targets += $words }
+        elseif ($seg[0] -in 'sed', 'perl' -and ($seg -match '^(-[nErszp0-9]*i|--in-place)')) { $targets += $words }
+        foreach ($t in $targets) {
+            $full = Resolve-ShellPath (Unquote $t) $base
+            if ($full -match $source -and $full.StartsWith($top, [StringComparison]::OrdinalIgnoreCase)) { $full }
+        }
+    }
+}
+
 # Full transcript text, or $null if it is missing or cannot be read.
 # The running agent keeps the transcript open for writing (Antigravity in Air): share ReadWrite, or the open fails.
 function Read-Transcript {

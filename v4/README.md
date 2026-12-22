@@ -14,7 +14,7 @@ v4 replaces the v3 "orchestrator + itixo agents" design with a playbook design. 
 
 ## How It Works
 
-1. Only a small set of files is always loaded: `CLAUDE.md` (precedence, hard rules, the playbook list) and `rules/playbooks.md` (what a playbook is and how to obey it).
+1. Only a small set of files is always loaded: `CLAUDE.md` (precedence, hard rules, the playbook list) and `rules/playbooks.md` (how to obey a playbook).
 2. A playbook is a skill. At session start, Claude sees only the `description` of each skill ("Use when..."). Claude selects the playbook from this text.
 3. Claude loads the skill body only when it invokes the skill. Templates and long references are in `references/` and load only when a step names them. A script does the deterministic steps, for example the frontmatter validation.
 4. Hooks, deny rules, and CI enforce the rules that must always hold. Text in `CLAUDE.md` is only advice to the model. Hooks block `.steering/` writes without approval, block package installs, block file edits until a playbook ran, run the checks when Claude finishes, and print the steering index at session start. Deny rules block secret files and git commands that discard work. A permission rule asks before `git push`.
@@ -42,7 +42,7 @@ v4/
   README.md
   Global/.claude/                -> install to ~/.claude/
     CLAUDE.md                    always loaded, 2.4 KB, no @ imports, each rule with its reason
-    rules/playbooks.md           always loaded, 1.1 KB, what a playbook is and how to obey it
+    rules/playbooks.md           always loaded, 0.9 KB, how to obey a playbook
     rules/lang-*.md              path-scoped (paths: frontmatter)
     skills/<name>/SKILL.md       grill, spec, vibe, tdd-task, steering-write, investigate, review, review-security,
                                  memory-tidy, helpdesk-reply, release, db-query, monitoring
@@ -71,7 +71,7 @@ v4/
 
 ## Install
 
-1. Copy `Global/.claude/CLAUDE.md`, `rules/`, `skills/`, and `agents/` to `%USERPROFILE%\.claude\`.
+1. Copy `Global/.claude/CLAUDE.md`, `rules/`, `skills/`, and `agents/` to `%USERPROFILE%\.claude\`. Skip `skills/helpdesk-reply` if the `helpdesk-reply` plugin from claude.ai is active, or the skill appears two times.
 2. Copy `hooks/*.ps1` to `%USERPROFILE%\.claude\hooks\`.
 3. Merge the `hooks` object of `Global/.claude/settings.hooks.json` and the `permissions` object of `Global/.claude/settings.permissions.json` into `%USERPROFILE%\.claude\settings.json`. Keep your existing hooks and rules. Start a new session and check the rules with `/permissions`.
 4. The hook commands use `$HOME` and run through the hook shell (Git Bash on this machine). If your hooks run in `cmd`, change `$HOME` to `%USERPROFILE%`.
@@ -188,9 +188,9 @@ Use dual-file mode only if the steering set is large and is read in many session
 | Hook | Event | Effect |
 |---|---|---|
 | `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items). If the text is truncated, it suggests `memory-tidy` |
-| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits (except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
+| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits and shell writes to project source files (redirect, `sed -i`, `Set-Content`, `cp`, and more; except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
-| `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. In a session that edited code (a file tool edit outside `.agent-local/`, `.steering/`, `.specs/`, and `*.md`), it also checks the Definition of Done items that no other hook enforces: a GRILL block in an assistant message, `ponytail` active (Skill call or its SessionStart hook), and a `.agent-local/*.md` file written after the session started. A failure sends Claude back (exit 2) with the missing items. After 3 failed runs in a row, Claude stops and the user gets a message. Installed on 2026-12-18: the Stop runs before that date were other Stop hooks (cozempic, usage summary) |
+| `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. In a session that edited code (a file tool edit or a shell write outside `.agent-local/`, `.steering/`, `.specs/`, and `*.md`), it also checks the Definition of Done items that no other hook enforces: `grill` ran, `ponytail` active (Skill call or its SessionStart hook), and a `.agent-local/*.md` file written after the session started. A failure sends Claude back (exit 2) with the missing items. After 3 failed runs in a row, Claude stops and the user gets a message. Installed on 2026-12-18: the Stop runs before that date were other Stop hooks (cozempic, usage summary) |
 | `post-edit-build.ps1` | PostToolUse | Claude Code and Antigravity. After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only. In Claude Code it gives the error at once, the Stop hook checks the whole change at the end. It found 14 build errors in the sessions of 7 to 18 December |
 | `db-guard.ps1` | PreToolUse (`mcp__.*(sql\|cross_db).*`) | Claude Code only. Blocks a query on a production database if the same query text (whitespace, case, and a trailing `;` ignored) did not run on a non-production connection in this session. Production: `.agent-local/db-environments.json` (`{"production": ["hewa_prod", "FamaPlus"]}`, whole-name regex on `databaseName` or `connectionId`), else a name with `prod` or `live`. A damaged file blocks. The user's approval of production stays a `db-query` rule. `sqlcmd` and `psql` in a shell are not checked |
 | `search-hint.ps1` | PostToolUse (`Grep\|Bash\|PowerShell`) | Claude Code only. Never blocks. After a grep for a PascalCase C# name in C# files, adds a reminder of the Rider tools (`search_symbol`, `find_usages`, `find_implementations`). Only if `.agent-local/local-tools.md` exists. At most 3 times per session |
@@ -202,10 +202,10 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `CLAUDE.md` precedence order | `CLAUDE.md` Precedence | Kept |
 | `CLAUDE.md` §1 `@` imports of 9 rule files | Skills + path-scoped rules | Dropped. Main cause of the 70 KB load |
 | Boot sequence (§3) | `session-start-steering-index.ps1` + `grill` steps 1-5 | Deterministic hook. No manual listing |
-| Boot evidence block (§3.1) | `BOOT:` line of the SessionStart hook + `Steering:` line of the GRILL block | The hook shows the index summary. The GRILL block shows which steering files Claude read |
+| Boot evidence block (§3.1) | `BOOT:` line of the SessionStart hook + `Steering:` line of the GRILL block | The hook shows the index summary. The GRILL block shows which steering files Claude read, if a point is unclear |
 | Steering read scope (§3.2) | `grill` step 3 | Kept |
 | sharp-codemode section reads (§3.3) | Dropped | See `optional/README.md` |
-| Model reminder at boot | `spec` Phase 0 | One line, once per session, only when Spec Mode starts |
+| Model reminder at boot | `spec` Phase 0 | One line, once per session, only when `spec` starts |
 | Mode announcement sentences | `grill` step 10 | Mode selected, fixed sentences dropped |
 | Halt conditions (Spec) | `spec` Halt Rules | Kept |
 | Rule of One | `tdd-task` | Kept |
@@ -217,10 +217,10 @@ Use dual-file mode only if the steering set is large and is read in many session
 | `language-style.md` Caveman style | `steering-write/references/compression.md` | Kept |
 | Dependency lockdown | `CLAUDE.md` + `pre-tool-guard.ps1` | Now enforced by a hook |
 | Git checkpoints | `vibe` step 9, `spec` Phase 4, `tdd-task` step 10 | Kept |
-| Model/effort reminders at halts | `spec` Phase 0, 2, 3 | Kept. Agent-neutral text, Claude Code commands in brackets |
+| Model/effort reminders at halts | `spec` Phase 0, 3 | Two reminders. No model switch in one session: Sonnet 5.6 cannot read the reasoning of Opus 5.6 |
 | Local memory updates (`.agent-local/`) | `vibe` step 8, `tdd-task` step 8 + `stop-check.ps1` | Definition of Done items, now checked by the Stop hook together with the GRILL block and `ponytail` |
 | Plugin delegation (§4.12) | Dropped | Main agent works directly |
-| Grill gate, 5 points | `grill` GRILL block + `pre-tool-guard.ps1` playbook gate | Kept. The block is mandatory output. A hook blocks edits until `vibe` or `spec` ran (added after two HEWA sessions skipped the procedure) |
+| Grill gate, 5 points | `grill` GRILL block + `pre-tool-guard.ps1` playbook gate | Kept. The block is shown only with open questions, else one or two sentences. A hook blocks edits until `vibe` or `spec` ran (added after two HEWA sessions skipped the procedure) |
 | Question relay from subagents | `grill` Hard Rules | Kept |
 | Compliance self-check (§5) | Definition of Done in each skill | Checklists at the point of use |
 | Failure report (§6) | Dropped | Hooks block instead of self-reporting |

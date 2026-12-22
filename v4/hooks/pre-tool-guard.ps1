@@ -1,4 +1,5 @@
-# PreToolUse hook: block .steering/.specs writes and package installs without an approval marker.
+# PreToolUse hook: block .steering/.specs writes and package installs without an approval marker, and project file writes
+# (file tools and shell) before a playbook ran.
 # The user creates an empty marker file: .agent-local/approve-steering or .agent-local/approve-install.
 # CLI: `! touch <marker>` (a ! command fires no hook). Desktop app: own terminal or File Explorer (! does not run there).
 # approve-install: one-shot. approve-steering: approves for 30 minutes ($grantMinutes) the written document and each
@@ -87,11 +88,13 @@ function Test-PlaybookStarted {
     Test-SkillUsed $text '(vibe|spec|tdd-task|steering-write)'
 }
 
+$noPlaybook = 'No work playbook ran in this session. Invoke grill, then invoke vibe or spec.'
+
 if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {
     $path = if ($ti.file_path) { $ti.file_path } else { $ti.notebook_path }
     if ($path -match $markerPath) { Block 'BLOCKED: only the user creates approval markers.' }
     if ($path -notmatch '(^|[\\/])\.agent-local[\\/]' -and -not (Test-PlaybookStarted)) {
-        Block 'BLOCKED: no work playbook ran in this session. Invoke grill, show the GRILL block, then invoke vibe or spec. Then retry this edit.'
+        Block "BLOCKED: $noPlaybook Then retry this edit."
     }
     if ($path -notmatch $guardedPath) { exit 0 }
     # A tasks checkbox tick ([ ] -> [x]) after a verified sub-task needs no approval.
@@ -102,22 +105,17 @@ if ($tool -in 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') {
 
 if ($tool -notin 'Bash', 'PowerShell') { exit 0 }
 
-# Tokenize: quoted strings stay one token, so text inside quotes never counts as a command or operator.
-# shortcut: no escape handling, no subshells, no `bash -c "..."`; a crafted command can evade it.
-$tokens = @([regex]::Matches([string]$ti.command, '"[^"]*"|''[^'']*''|&&|\|\||[;|\r\n]|\d?>>?|[^\s"''<>;|&]+') | ForEach-Object { $_.Value })
-$segments = New-Object System.Collections.Generic.List[object]
-$current = New-Object System.Collections.Generic.List[string]
-foreach ($t in $tokens) {
-    if ($t -match '^(&&|\|\||[;|\r\n])$') { if ($current.Count) { $segments.Add($current.ToArray()) }; $current.Clear() }
-    else { $current.Add($t) }
+# Playbook gate for shell writes: the same rule as for the file tools.
+if (-not (Test-PlaybookStarted)) {
+    $target = Get-ShellWriteTargets $ti.command $hookInput.cwd | Where-Object { $_ -notmatch '[\\/]\.agent-local[\\/]' } | Select-Object -First 1
+    if ($target) { Block "BLOCKED: this command writes $target. $noPlaybook Then retry this command." }
 }
-if ($current.Count) { $segments.Add($current.ToArray()) }
 
-function Unquote($t) { if ($t -match '^(["''])(.*)\1$') { $Matches[2] } else { $t } }
+$segments = Split-ShellCommand $ti.command
+
 function Test-Guarded($t) { $p = Unquote $t; ($p -match $guardedPath) -or ($p -match $markerPath) }
 
 $installer = '^(dotnet\s+add\s+(\S+\s+)?package|npm\s+(install|i|add)|pnpm\s+(add|install|i)|yarn\s+add|pip3?\s+install|python3?\s+-m\s+pip\s+install|py\s+(-3\S*\s+)?-m\s+pip\s+install|uv\s+(add|pip\s+install)|Install-Package|Install-Module)(\s|$)'
-$writers = 'Set-Content', 'Add-Content', 'Out-File', 'New-Item', 'Copy-Item', 'Move-Item', 'tee', 'touch', 'cp', 'mv'
 
 foreach ($seg in $segments) {
     # Installer words must be unquoted command words at the start of the segment.

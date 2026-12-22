@@ -14,8 +14,8 @@ import this file from `CLAUDE.md`.
 
 1. If a `.steering/` tech file of the target sub-project gives a different rule, obey
    the steering file.
-2. A change to the database schema is complex work. Use Spec Mode for it, per
-   `sdd-tdd-engine.md`. Use Vibe Mode only on an explicit instruction of the user.
+2. A change to the database schema is complex work. Use the `spec`
+   skill for it. Use `vibe` only on an explicit instruction of the user.
 
 ## 2. Migrations
 

@@ -129,5 +129,6 @@ October 2026.
 
 ## 11. Verification
 
-1. After a change, run `dotnet build` for the changed project.
-2. If tests exist for the changed code, run `dotnet test` for that test project.
+A hook builds the changed project after each edit.
+
+1. If tests exist for the changed code, run `dotnet test` for that test project.

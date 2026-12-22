@@ -53,6 +53,5 @@ only for the paths in the frontmatter. Do not import this file from `CLAUDE.md`.
 
 ## 5. Verification
 
-1. After a change, read the changed section again.
-2. Make sure that each link target exists.
-3. If the repository has a Markdown lint configuration, run that lint tool.
+1. Make sure that each link target exists.
+2. If the repository has a Markdown lint configuration, run that lint tool.

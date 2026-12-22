@@ -29,4 +29,3 @@ Example: `If the network is slow, increase the timeout.` -> `Slow network -> rai
 2. Frontmatter identical: run the validator on `<base>.md`. It compares the sibling original.
 3. Every technical fact and normative constraint present and not contradicted.
 4. Target is the sibling `<base>.md`.
-5. Re-read both files and repeat checks 2 and 3.

@@ -19,19 +19,24 @@ $rootKey = [BitConverter]::ToString([Security.Cryptography.SHA1]::Create().Compu
 $passedFile = Join-Path $tmp "v4-stop-check-passed-$rootKey.txt"
 $countFile = Join-Path $tmp "v4-stop-check-count-$($hookInput.session_id).txt"
 
-# Definition of Done of a session that edited code (a file tool edit outside .agent-local/, .steering/, .specs/, *.md):
-# the GRILL block in an assistant message, ponytail active, and a .agent-local/ file written in this session.
+# Definition of Done of a session that edited code (a file tool edit or a shell write outside .agent-local/, .steering/, .specs/, *.md):
+# grill, ponytail active, and a .agent-local/ file written in this session.
 function Get-DodFailures {
     $text = if ($isAgy) { $null } else { Read-Transcript }
     if ($null -eq $text) { return }
-    $edits = [regex]::Matches($text, '"name":"(?:Write|Edit|MultiEdit|NotebookEdit)","input":\{"(?:file_path|notebook_path)":"((?:[^"\\]|\\.)*)"') |
-        ForEach-Object { $_.Groups[1].Value } |
-        Where-Object { $_ -notmatch '(^|[\\/])\.(agent-local|steering|specs)[\\/]' -and $_ -notlike '*.md' }
+    $edits = @([regex]::Matches($text, '"name":"(?:Write|Edit|MultiEdit|NotebookEdit)","input":\{"(?:file_path|notebook_path)":"((?:[^"\\]|\\.)*)"') |
+        ForEach-Object { $_.Groups[1].Value })
+    # Shell writes. The regex skips most lines, because ConvertFrom-Json on each line is slow. cwd is in each transcript line.
+    $edits += $text -split "`n" | Where-Object { $_ -match '"name":"(Bash|PowerShell)"' -and $_ -match '>|\\u003e|sed |perl |Set-Content|Add-Content|Out-File|-Item|\btee |\bcp |\bmv ' } | ForEach-Object {
+        try { $line = $_ | ConvertFrom-Json } catch { return }
+        $line.message.content | Where-Object { $_.name -in 'Bash', 'PowerShell' } | ForEach-Object { Get-ShellWriteTargets $_.input.command $line.cwd }
+    }
+    $edits = $edits | Where-Object { $_ -notmatch '(^|[\\/])\.(agent-local|steering|specs)[\\/]' -and $_ -notlike '*.md' }
     if (-not $edits) { return }
     # The template in grill/SKILL.md has "Steering: read <files>". Skill text arrives in user lines, so check assistant lines only.
     $grill = $text -split "`n" | Where-Object { $_ -match '"type":"assistant"' -and $_ -match 'GRILL(\\r)?\\n\s*Steering:(?! read <files>)' } | Select-Object -First 1
     # A text block next to a tool call is sometimes not saved in the transcript; the grill Skill call always is.
-    if (-not $grill -and -not (Test-SkillUsed $text 'grill')) { 'DOD: no GRILL block in this session. Invoke grill and show its GRILL block before you finish.' }
+    if (-not $grill -and -not (Test-SkillUsed $text 'grill')) { 'DOD: grill did not run in this session. Invoke grill before you finish.' }
     if (-not ((Test-SkillUsed $text 'ponytail') -or $text -match 'PONYTAIL MODE ACTIVE')) {
         'DOD: ponytail:ponytail did not run. Invoke it and check your change against its ladder.'
     }

@@ -5,4 +5,4 @@ tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
-Read `$HOME/.claude/skills/review-security/SKILL.md` and `$HOME/.claude/skills/review/references/common.md`. Do the Steps on the target you get, and return only the Output block. You already run in a fresh context: do the review yourself, do not start an agent. Do not edit files. Use `Bash` only for `git diff`, `git log`, `git show`, `git fetch`, `gh pr view`, and `gh pr diff`.
+Read `$HOME/.claude/skills/review-security/SKILL.md` and `$HOME/.claude/skills/review/references/common.md`. Do the Steps on the target you get, and return only the Output block. You already run in a fresh context: do the review yourself, do not start an agent. Do not edit files. Use `Bash` only for `git diff`, `git ls-files`, `git log`, `git show`, `git fetch`, `gh pr view`, and `gh pr diff`.

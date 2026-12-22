@@ -5,13 +5,6 @@ trigger: always_on
 
 A playbook is a skill that contains the procedure for one type of task. Playbooks are the default way to work.
 
-## How They Work
-
-- The always-loaded files contain only the rules that apply to every task. The procedure for a task is in a playbook.
-- Before you invoke a skill, you see only its `description`. The `description` tells when to use the skill.
-- The skill body loads when you invoke the skill. Its `references/` and scripts load only when a step needs them.
-- Hooks enforce the rules that must always apply. Subagents are only for context isolation.
-
 ## What to Do
 
 1. Before you start a task, select the playbook that matches it and invoke it.

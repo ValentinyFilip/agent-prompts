@@ -18,8 +18,8 @@ description: Use at the start of a task that changes files, before the first edi
 4. If `applies_to` or `description` in the index does not decide it, read the frontmatter only.
 5. Read the selected files. In dual-file mode (`.steering/.dual-file` exists), read only the compressed `*.md`, never `*.original.md`.
 6. If you must read code to answer Scope, invoke `investigate` now. Read only what Scope needs. Do not edit files and do not query databases before step 7.
-   If the task depends on database facts (tables, columns, joins, data shape), add a step to Ownership: read them with `db-query` on a test or development database. The user approves it with the answers to the GRILL block, so the work does not stop for it later.
-7. Show this block to the user. Write it in the language of the user. Do not skip it.
+   If the task depends on database facts (tables, columns, joins, data shape), add a step to Ownership: read them with `db-query` on a test or development database. These queries need no approval.
+7. Fill in this block, in the language of the user:
 
    ```text
    GRILL
@@ -33,7 +33,10 @@ description: Use at the start of a task that changes files, before the first edi
    Mode: vibe | spec
    ```
 
-8. If a point is unclear, write `?` in its line. Ask about the unclear points only, in one message. Wait for the answer. The mode is never an unclear point (step 9).
+8. Show the result:
+   - A point is unclear: write `?` in its line. End your reply with the block and the questions about the unclear points only, then wait. Do not call a tool after the block, because the user may not see long text between tool calls.
+   - No point is unclear: write the outcome, the scope, and the assumptions in one or two sentences, and continue without a halt.
+   The mode is never an unclear point (step 9).
 9. Select the mode. Do not ask about the mode:
     - The user named the mode in the request ("vibe", "spec", "vibe mode"): use it.
     - `spec` only if the task changes more than one project, adds a new feature, or is a database migration.
@@ -42,7 +45,7 @@ description: Use at the start of a task that changes files, before the first edi
 
 ## Hard Rules
 
-- Never pick a requirement for the user. Ask.
+- Ask if the answer changes the result or if a wrong choice is hard to undo. Otherwise select the sensible default and name it as an assumption.
 - Never pass an unresolved assumption to a subagent. It cannot ask the user.
 - Relay every open question a subagent returns to the user. Never answer it yourself.
 - Do not state a fact from a steering file you did not read this session. If you need it later, read it and say so in one line.
@@ -52,5 +55,5 @@ description: Use at the start of a task that changes files, before the first edi
 
 - [ ] Language skill invoked once in this session.
 - [ ] Steering files selected and read. Skipped files not quoted.
-- [ ] GRILL block shown. Unclear points asked and answered.
+- [ ] Outcome, scope, and assumptions shown. Unclear points asked and answered.
 - [ ] `vibe` or `spec` invoked.

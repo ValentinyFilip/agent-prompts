@@ -15,7 +15,7 @@ Resolve the target to a base ref and a head ref before the review.
 
 1. If the PR is in a different repository than the current folder, ask the user for the local path.
 2. Run `git fetch origin <base>` so that the base ref is current.
-3. Get the diff: `git diff <base>...<head>`. For an empty target: `git diff HEAD`.
+3. Get the diff: `git diff <base>...<head>`. For an empty target: `git diff HEAD`, and `git ls-files --others --exclude-standard` for the new files. `git diff` does not show new files, so read each one in full.
 4. Read a changed file at the head ref with `git show <head>:<path>`. Do not check out the PR branch, because that changes the working tree of the user.
 5. For a PR, read the title and the description (`gh pr view <n>`, or the GitLab MCP server). They tell what the change must do.
 

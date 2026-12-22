@@ -12,7 +12,7 @@ Target: `$ARGUMENTS`. Resolve it with `../review/references/common.md` (section 
 - If this session wrote or changed the code under review, run the review in the `security-reviewer` agent, because your own context would bias the review. Give the agent only the target refs and the PR link, not your view of the change.
 - Otherwise, for example a pull request of another developer in a new chat, do the review here. The context is already clean, and an agent only adds cost.
 - If the user also asked for a normal review, follow section Both Reviews in `../review/references/common.md`.
-- In Antigravity the agent cannot run commands. Give it the `git diff` output.
+- In Antigravity the agent cannot run commands. Give it the `git diff` output and the paths of the new files.
 
 ## Steps
 

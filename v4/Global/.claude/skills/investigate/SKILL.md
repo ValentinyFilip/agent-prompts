@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Use before any code search - where is X, who calls X, what implements X, what breaks if X changes - and to map a codebase area before a change. For a C# symbol, use the Rider MCP tools (search_symbol, find_usages, find_implementations, get_symbol_info) before Grep or a grep command. If the search needs more than ~15 files to read, delegate it to the explorer agent.
+description: Use to find a C# symbol, its callers or implementations, or what breaks if it changes, and to map a codebase area before a change. A lookup of a known file or a plain text search does not need it. For a C# symbol, use the Rider MCP tools (search_symbol, find_usages, find_implementations, get_symbol_info) before Grep or a grep command. If the search needs more than ~15 files to read, delegate it to the explorer agent.
 ---
 
 # Investigate
@@ -8,7 +8,7 @@ description: Use before any code search - where is X, who calls X, what implemen
 ## Steps
 
 1. If `.agent-local/local-tools.md` exists, read it. It lists the semantic tools and when a fallback is allowed.
-2. Map each needed capability to an exposed MCP tool name (`mcp__<server>__<tool>`). If unclear, ask the user to run `/mcp`.
+2. Map each needed capability to an exposed MCP tool name (`mcp__<server>__<tool>`). If the tool is deferred, load it with `ToolSearch` first. If unclear, ask the user to run `/mcp`.
 3. For C# code, use this order. A grep for a C# class, interface, method, or property name is the wrong first tool:
    1. Name unknown: semantic search (JetBrains Context) with a focused natural-language query.
    2. Name known: `mcp__rider__search_symbol` (where is it) or `mcp__rider__get_symbol_info` (signature, docs).

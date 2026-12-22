@@ -73,6 +73,28 @@ Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill + vibe' @{ tool_name = 'Edi
 Run 'pre-tool-guard.ps1' 'allow' 'Edit source, scoped spec' @{ tool_name = 'Edit'; transcript_path = $scopedSpec; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit .agent-local, no playbook' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P '.agent-local/activeContext.md') } }
 
+'## pre-tool-guard: playbook gate for shell writes'
+function ShellGate($expect, $label, $cmd, $tool = 'Bash', $tp = $noSkill, $cwd = $root) { Run 'pre-tool-guard.ps1' $expect "shell gate: $label" @{ tool_name = $tool; transcript_path = $tp; cwd = $cwd; tool_input = @{ command = $cmd } } }
+ShellGate 'block' 'sed -i on a source file' "sed -i 's/One/Two/' app/Ok.cs"
+ShellGate 'block' 'sed -i with a glob' "sed -i 's/One/Two/' app/*.cs"
+ShellGate 'block' 'heredoc to a source file' "cat > app/X.cs <<'EOF'`nclass X { }`nEOF"
+ShellGate 'block' 'cd, then redirect' 'cd app && echo x > X.cs'
+ShellGate 'block' 'Git Bash absolute path' ("echo x > '" + ((P 'app/X.cs') -replace '^([A-Za-z]):', '/$1') + "'")
+ShellGate 'block' 'Set-Content' 'Set-Content app/X.cs "x"' 'PowerShell'
+ShellGate 'block' 'cp into the project' 'cp /tmp/X.cs app/X.cs'
+ShellGate 'allow' 'sed -i after vibe' "sed -i 's/One/Two/' app/Ok.cs" 'Bash' $withVibe
+ShellGate 'allow' 'sed without -i' "sed -n '1,5p' app/Ok.cs"
+ShellGate 'allow' 'read and redirect stderr' 'cat app/Ok.cs 2>&1 | head -5'
+ShellGate 'allow' 'log file' 'dotnet build > build.log 2>&1'
+ShellGate 'allow' 'file outside the project' 'echo x > /c/other-place/x.json'
+ShellGate 'allow' 'path with a variable' 'echo x > "$TEMP/x.json"'
+ShellGate 'allow' 'cd to a variable path, then redirect' 'cd "$TEMP" && echo x > x.json'
+ShellGate 'allow' 'session cwd outside the project' 'echo x > x.json' 'Bash' $noSkill 'C:/other-place'
+ShellGate 'allow' 'cp out of the project' 'cp app/Ok.cs /tmp/Ok.cs'
+ShellGate 'allow' '.agent-local file' 'echo x >> .agent-local/activeContext.md'
+ShellGate 'allow' 'redirect text only in a heredoc body' "cat <<'EOF'`necho x > app/X.cs`nEOF"
+ShellGate 'allow' 'commit message names a file' 'git commit -m "write > app/Ok.cs"'
+
 '## pre-tool-guard: one marker for the documents of the approved message'
 # Variant A: one marker approves the documents listed in the agent's last turn before the user's reply.
 $listedTurn = '{"type":"assistant","message":{"content":[{"type":"text","text":"Approve? I write `.specs/f/requirements.md` and C:\\x\\.specs\\f\\design.original.md (pair)."}]}}'
@@ -259,6 +281,10 @@ $grillTemplate = '{"type":"user","isMeta":true,"message":{"content":[{"type":"te
 function DodRun($expect, $label, $tp) { Run 'stop-check.ps1' $expect $label @{ session_id = $sid; stop_hook_active = $false; cwd = $root; transcript_path = $tp } }
 DodRun 'block' 'code edit, no GRILL, no ponytail, no .agent-local update' (Transcript 'dod-none' $editCode)
 DodRun 'block' 'code edit, only the grill template (user line) + ponytail' (Transcript 'dod-template' ($editCode, $grillTemplate, (SkillLine 'ponytail:ponytail') -join "`n"))
+function ShellLine($cmd, $cwd = $root) { (@{ type = 'assistant'; cwd = $cwd; message = @{ content = @(@{ type = 'tool_use'; name = 'Bash'; input = @{ command = $cmd } }) } } | ConvertTo-Json -Depth 6 -Compress) }
+DodRun 'block' 'code edit through sed -i only' (Transcript 'dod-sed' (ShellLine "sed -i 's/One/Two/' app/Ok.cs"))
+DodRun 'allow' 'shell reads code, writes only docs' (Transcript 'dod-read' ((ShellLine 'cat app/Ok.cs'), (ShellLine 'echo x > docs/a.md') -join "`n"))
+DodRun 'allow' 'shell write from a cwd outside the project' (Transcript 'dod-cwd' (ShellLine 'echo x > a.json' 'C:/other-place'))
 DodRun 'allow' 'docs edit only: no DoD check' (Transcript 'dod-docs' $editDoc)
 $dodOk = Transcript 'dod-ok' ($editCode, $grillShown, (SkillLine 'ponytail:ponytail') -join "`n")
 (Get-Item "$root/.agent-local/activeContext.md").LastWriteTimeUtc = [DateTime]::UtcNow.AddMinutes(1)
