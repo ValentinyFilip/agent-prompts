@@ -63,20 +63,3 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
-
-## 5. Documenting sessions
-
-When producing handover docs, Architecture Decision Records (ADRs), or UX designs:
-- **Location**: Store session documents inside the active feature folder `.specs/<feature-name>/` (or `.specs/sessions/<kebab-case-topic>/` for general non-feature tasks).
-- **Handover Docs**: Write `[topic].handover.original.md` in standard professional English.
-- **Architecture Decision Records (ADR)**: Write `[topic].adr.original.md` in standard professional English.
-- **Interactive UX/UI Prototypes**: Save interactive HTML mockups as `[topic].handover.html` (standalone interactive HTML).
-- **Dual-File Compression Protocol**: Do NOT delete `*.original.md` files—they are required for human developers and Git diff reviews. Immediately generate the Caveman-compressed counterpart (`*.md`) using:
-  1. **Primary Tool**: Run `/steering-manager compress <path>`.
-  2. **Fallback**: If `/steering-manager` is not available, run `/compress <path>` or `/caveman-compress <path>`.
-
-## 6. Workspace Alignment & Context Loading
-
-At the start of every session:
-- **Read Steering Memory**: Read only the Caveman-compressed `*.md` files inside `.steering/` (ignoring `*.original.md` files) to align with product rules, tech stack boundaries, and structure conventions.
-- **Restore Local Memory**: Read `.agent-local/activeContext.md` and `sessionProgress.md` if present to restore active local debugging memory.

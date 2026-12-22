@@ -85,7 +85,7 @@ $markerPath = '(^|[\\/])\.agent-local[\\/]approve-(steering|install)(\.granted)?
 function Test-PlaybookStarted {
     $text = Read-Transcript
     if ($null -eq $text) { return $true }
-    Test-SkillUsed $text '(vibe|spec|tdd-task|steering-write)'
+    Test-SkillUsed $text '(vibe|spec|tdd-task|steering-write|setup|setup-project)'
 }
 
 $noPlaybook = 'No work playbook ran in this session. Invoke grill, then invoke vibe or spec.'

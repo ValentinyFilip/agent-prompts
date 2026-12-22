@@ -41,4 +41,6 @@ The playbooks and the agents are in the `playbooks` plugin: invoke `playbooks:<n
 - `investigate`: locate code, map an area.
 - `review`: review a PR, branch, or diff. In an agent if this session wrote the code.
 - `review-security`: security review of a PR, branch, or diff. Same agent rule.
+- `setup-project`: create or migrate `CLAUDE.md` and the project folders, register the project code.
+- `tasks`: the user's task list across all projects.
 - `ponytail:ponytail`: before the first code edit, if it is not active.

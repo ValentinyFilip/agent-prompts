@@ -1,5 +1,5 @@
 # Install the playbooks into Google Antigravity, global scope (~/.gemini).
-# Shared with Claude Code (copied unchanged): skills/ (without setup), chat/helpdesk-reply, hooks/*.ps1.
+# Shared with Claude Code (copied unchanged): skills/ (without setup and setup-project), chat/helpdesk-reply, hooks/*.ps1.
 # Antigravity only (this folder): .gemini/GEMINI.md, .gemini/config/{rules,agents,hooks.json}.
 # Usage: pwsh -NoProfile -File antigravity/install.ps1 [-GeminiHome <dir>]
 param([string]$GeminiHome = (Join-Path $HOME '.gemini'))
@@ -27,7 +27,7 @@ if (Test-Path "$GeminiHome/GEMINI.md") { Copy-Item "$GeminiHome/GEMINI.md" $back
 New-Item -ItemType Directory -Force "$target/skills", "$target/hooks" | Out-Null
 Copy-Item "$port/GEMINI.md" $GeminiHome -Force
 Copy-Item "$port/config/rules", "$port/config/agents" $target -Recurse -Force
-@(Get-ChildItem $skills -Directory -Exclude setup) + @(Get-Item (Join-Path $PSScriptRoot '../chat/helpdesk-reply')) | ForEach-Object { Copy-Item $_.FullName "$target/skills" -Recurse -Force }
+@(Get-ChildItem $skills -Directory -Exclude setup, setup-project) + @(Get-Item (Join-Path $PSScriptRoot '../chat/helpdesk-reply')) | ForEach-Object { Copy-Item $_.FullName "$target/skills" -Recurse -Force }
 Copy-Item "$hooks/*.ps1" "$target/hooks" -Force
 # hooks.json names the scripts by absolute path.
 $json = (Get-Content "$port/config/hooks.json" -Raw).Replace('{{GEMINI_HOME}}', $GeminiHome.Replace('\', '/'))

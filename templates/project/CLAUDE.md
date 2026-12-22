@@ -1,20 +1,40 @@
 # <Project Name>
 
-Project facts only. Global rules are in `~/.claude/`. Playbooks are in the `playbooks` plugin.
+<What the application does, who uses it, and which systems it talks to. Two or three sentences.>
 
-## Facts
+## Commands
 
-- Solution: `<path/to/Solution.slnx>`
-- Build: `<dotnet build ...>`
-- Test: `<dotnet test ...>`
-- Checks before done: `scripts/check.ps1`. The Stop hook runs it.
-- Run and try the app: `.claude/skills/verify/SKILL.md`.
-- Review criteria: `REVIEW.md`.
+- Build: `<command>`
+- Test: `<command>`. One test: `<command with a filter>`
+- Run: `<command>`. It listens on `<URL>`.
+- Lint and types: `<command>`
 
-## Steering
+## Map
 
-Durable project rules are in `.steering/`. The SessionStart hook prints the index. Select and read files with the `grill` skill. Write them only with the `steering-write` skill.
+<Only the folders whose name does not tell what is in them.>
 
-## Local Tools
+- `<path>`: <what it holds, what depends on it>
 
-Semantic code tools: `.agent-local/local-tools.md`. The `investigate` skill reads it.
+## Rules of This Project
+
+<What a new developer gets wrong here. Each rule has its reason.>
+
+- <For example: do not run the API locally against the shared database, because it applies migrations at startup.>
+
+## Versions and Branches
+
+- <Where the version is, when to bump it, how to tag a release.>
+- <Branch name pattern, with one example.>
+
+## Working Rules
+
+- Ask if the answer changes the result or if a wrong choice is hard to undo. Otherwise select the sensible default and name it.
+- Make the smallest change that fully solves the request. No feature, abstraction, or option that nobody asked for.
+- Touch only the lines that the request needs, and match the style of the file. Remove what your change made unused. Report other dead code, do not delete it.
+- For a bug, write a test that reproduces it first.
+- Before you say that the work is done, run the commands above for the changed part. Name what you did not verify.
+
+## More
+
+- `.steering/`: product, tech, and structure in detail.
+- <Other documents that an agent needs, one line each.>

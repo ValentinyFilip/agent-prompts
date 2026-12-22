@@ -18,7 +18,7 @@ Requirements: Windows PowerShell 5.1 or later, Python 3.11 or later, and the ski
 2. Start a new session and run `/playbooks:setup`. A plugin cannot load `CLAUDE.md`, `rules/`, or permissions, so this skill copies the files to `~/.claude` and proposes the permission rules.
 3. If `~/.claude` has the skills, agents, or hooks from the time before the plugin, remove them there and in `settings.json`. If you keep them, each hook runs two times. The setup lists them.
 4. Start a new session. The `BOOT:` line shows that the hooks run.
-5. For a new project, copy the files that you need from `templates/project/` and fill them in. Copy `.editorconfig` and `Directory.Build.props` only to a new project: in an existing project the style rules can fail the build.
+5. In each repository, run `/playbooks:setup-project`. It creates `CLAUDE.md`, `.agent-local/`, `.steering/`, and `.specs/` from `templates/project/`, or updates an old `CLAUDE.md`. It never overwrites a file.
 
 After a change of the setup or of the model, run `/doctor prompt-audit` and `claude auto-mode critique`.
 
@@ -33,13 +33,13 @@ After a change of the setup or of the model, run `/doctor prompt-audit` and `cla
 ```text
 .claude-plugin/     plugin.json, marketplace.json (this repository is the marketplace and the plugin)
 skills/             the playbooks: grill, vibe, spec, tdd-task, steering-write, investigate, review, review-security,
-                    db-query, monitoring, release, memory-tidy, and setup
+                    db-query, monitoring, release, memory-tidy, tasks, setup, and setup-project
 agents/             reviewer, security-reviewer, explorer (read-only)
 hooks/              hooks.json and the scripts (agent-io.ps1: shared Claude Code / Antigravity I/O)
 user-config/        CLAUDE.md, rules/, permissions: the setup copies them to ~/.claude
 antigravity/        Antigravity files and install.ps1
 chat/               helpdesk-reply skill and project instructions for Claude Chat
-templates/project/  files for a target repository
+templates/project/  files for a target repository, used by setup-project
 optional/           open-pets, wayfinder (not part of the plugin)
 tests/              hook dry-run, validator samples
 ```
@@ -59,7 +59,7 @@ The versions before the plugin are in git: tags `v1`, `v2`, `v2-claude`, `v3`, `
 | Hook | Event | Effect |
 |---|---|---|
 | `session-start-steering-index.ps1` | SessionStart | Gives Claude each `.steering/*.md` (no `*.original.md`) with `applies_to` and `description`, `activeContext.md`, and the open items of `sessionProgress.md`. Shows the user a one-line `BOOT:` summary (steering files, files without `description`, activeContext size, open items). If the text is truncated, it suggests `memory-tidy` |
-| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits and shell writes to project source files (redirect, `sed -i`, `Set-Content`, `cp`, and more; except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, or `steering-write` skill call. `grill` alone does not open the gate |
+| `pre-tool-guard.ps1` | PreToolUse | Blocks without a marker: `.steering/`/`.specs/` writes by file tools, shell writes whose target is under these folders, marker creation by the agent, and installer commands (`dotnet add package`, `npm install`, `pip install`, `yarn add`, and more) at the start of a command segment. Text in quotes, `echo`, `grep`, and commit messages is not blocked. Playbook gate: blocks file-tool edits and shell writes to project source files (redirect, `sed -i`, `Set-Content`, `cp`, and more; except `.agent-local/`) until the session transcript shows a `vibe`, `spec`, `tdd-task`, `steering-write`, `setup`, or `setup-project` skill call. `grill` alone does not open the gate |
 | `validate-steering.ps1` | PostToolUse | Runs `validate_frontmatter.py` on each written `.steering/`/`.specs/` file. Exit 2 sends errors to Claude |
 | `stop-check.ps1` | Stop | When Claude finishes and the working tree changed since the last passed check: runs `scripts/check.ps1`, or else builds each project with a changed `*.cs` file. In a session that edited code (a file tool edit or a shell write outside `.agent-local/`, `.steering/`, `.specs/`, and `*.md`), it also checks the Definition of Done items that no other hook enforces: `grill` ran, `ponytail` active (Skill call or its SessionStart hook), and a `.agent-local/*.md` file written after the session started. A failure sends Claude back (exit 2) with the missing items. After 3 failed runs in a row, Claude stops and the user gets a message. |
 | `post-edit-build.ps1` | PostToolUse | Claude Code and Antigravity. After a `*.cs` edit, builds the nearest `*.csproj`. Reports errors only. In Claude Code it gives the error at once, the Stop hook checks the whole change at the end. |
@@ -98,6 +98,13 @@ Claude does not load the archive:
 - The SessionStart hook reads only the two active files.
 - `.agent-local/` is in `.gitignore`, so the Grep tool skips it.
 - `memory-tidy` removes each pointer to the archive from the active files.
+
+## Projects and Tasks
+
+Two personal files. They stay on your computer and are not in this repository:
+
+- `~/.claude/rules/projects.md`: project codes, paths, and purposes. It loads in every session. `setup-project` asks for the codes and writes the lines. One repository can have more codes.
+- `~/.agent-local/tasks.md`: tasks and tickets of all projects. It loads only through the `tasks` skill. It is not in `~/.claude`, because the playbook gate lets `.agent-local/` through. The steps of the current work stay in `.agent-local/sessionProgress.md` of the project.
 
 ## Dual-File Mode (Optional)
 
@@ -178,6 +185,7 @@ The uploaded skill is a copy. After you change `helpdesk-reply` in this reposito
 python skills/steering-write/scripts/validate_frontmatter.py --all tests/valid
 python skills/steering-write/scripts/validate_frontmatter.py --all tests/invalid
 claude plugin validate .
+pwsh -NoProfile -File tests/setup-project.ps1
 python skills/memory-tidy/scripts/archive_done.py --self-test
 ```
 
