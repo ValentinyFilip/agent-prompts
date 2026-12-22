@@ -18,7 +18,7 @@ Requirements: Windows PowerShell 5.1 or later, Python 3.11 or later, and the ski
 2. Start a new session and run `/playbooks:setup`. A plugin cannot load `CLAUDE.md`, `rules/`, or permissions, so this skill copies the files to `~/.claude` and proposes the permission rules.
 3. If `~/.claude` has the skills, agents, or hooks from the time before the plugin, remove them there and in `settings.json`. If you keep them, each hook runs two times. The setup lists them.
 4. Start a new session. The `BOOT:` line shows that the hooks run.
-5. In each repository, run `/playbooks:setup-project`. It creates `CLAUDE.md`, `.agent-local/`, `.steering/`, and `.specs/` from `templates/project/`, or updates an old `CLAUDE.md`. It never overwrites a file.
+5. In each repository, run `/playbooks:setup-project`. It creates `CLAUDE.md`, the project folders, and all other files from `templates/project/`, or updates an old `CLAUDE.md`. It never overwrites a file, and it tries the build on a clone first.
 
 After a change of the setup or of the model, run `/doctor prompt-audit` and `claude auto-mode critique`.
 

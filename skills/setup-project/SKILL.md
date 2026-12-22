@@ -25,20 +25,22 @@ Templates: `${CLAUDE_PLUGIN_ROOT}/templates/project/`. Work in the current check
    - Replace the old general guidelines ("Think Before Coding", "Simplicity First", "Surgical Changes", "Goal-Driven Execution") with the section Working Rules. It says the same in five lines, and colleagues without the plugin still have it.
    - Delete sections that name removed rules or skills (`/steering-manager`, `~/.claude/rules/language-style.md`, `~/.claude/rules/steering-contract.md`, `sdd-tdd-engine`, dual-file compression, delegation to plugin agents), and copies of the global rules (mode announcement, precedence, self-check).
    - If the file only points to `AGENTS.md`, leave it and propose the missing facts for `AGENTS.md`.
-5. The other templates. Run the script again with `-With "<file>,<file>"` or `-With all`. Then fill in the text in `<>` from the facts of step 2.
-   - New project (no application code yet): copy all of them without a question. For a project that is not .NET, leave out `.editorconfig` and `Directory.Build.props`.
-   - Existing project: list the missing files in one question with the effect of each one, and copy only what the user selects.
+5. Copy all the other templates: run the script again with `-With all`. Leave out `.editorconfig` and `Directory.Build.props` if the project is not .NET. Fill in the text in `<>` from the facts of step 2.
 
-   | File | Effect |
+   | File | Rule |
    |---|---|
-   | `scripts/check.ps1` | The Stop hook runs it after each task. It must pass and take less than about two minutes. Run it once before you finish |
-   | `.claude/skills/verify/SKILL.md` | Tells how to start and try the application |
-   | `REVIEW.md` | The `review` skill reads it. Ask the user for the blockers |
-   | `.claude/settings.json` | Deny rules for the whole team. If the file exists, merge the rules by hand |
-   | `.editorconfig` | Code style that the build enforces. In an existing project, it can fail the build |
-   | `Directory.Build.props` | Nullable, implicit usings, and code style in the build. In an existing project, it can fail the build |
+   | `scripts/check.ps1` | The Stop hook runs it after each task. Build and fast tests only, less than about one minute. Leave out tests that call a real system or need local secrets. If no check is fast enough, do not create the file |
+   | `.claude/skills/verify/SKILL.md` | How to start, try, and stop the application. Name what can touch real data (migrations at startup, webhooks, payments) |
+   | `REVIEW.md` | Take the blockers from the rules of the project. Ask the user to correct them |
+   | `.claude/settings.json` | If the file exists, add the missing deny rules to it |
+   | `.editorconfig` | If the file exists, keep it |
+   | `Directory.Build.props` | If the file exists, keep it |
 
-   After you copy one of the last two to an existing project, run the build. If it fails, show the errors and ask the user to keep or remove the file. If a file still has `<>` text that nobody can fill in, delete it.
+   In an existing project, prove first that nothing breaks:
+   1. Before you run the tests, search them for real systems (connection strings, `UseSqlServer`, gateway URLs, user secrets).
+   2. Clone the repository to a temporary folder. Run the build and `scripts/check.ps1` there, before and after the new files.
+   3. If the build fails only because of the code style, change `severity = error` to `severity = suggestion` in the new `.editorconfig` and build again. If it still fails, leave out both build files.
+   4. Copy the files to the project only after the clone passes.
 6. If `.steering/` has no documents, offer to write `product`, `tech`, and `structure` with the `steering-write` skill. Do not write them here: they need the approval marker.
 7. Register the project in `~/.claude/rules/projects.md`, which loads in every session. One line for each entry, sorted by code:
 
@@ -60,4 +62,5 @@ Templates: `${CLAUDE_PLUGIN_ROOT}/templates/project/`. Work in the current check
 - [ ] No file overwritten, no project-specific rule lost.
 - [ ] No `<placeholder>` in a created file, no reference to a missing file in `CLAUDE.md`.
 - [ ] Codes confirmed by the user, no code two times in `projects.md`.
+- [ ] Existing project: build and `scripts/check.ps1` passed on a clone with the new files.
 - [ ] Nothing committed, branch not changed.

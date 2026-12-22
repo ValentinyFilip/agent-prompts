@@ -8,6 +8,7 @@
 - Test: `<command>`. One test: `<command with a filter>`
 - Run: `<command>`. It listens on `<URL>`.
 - Lint and types: `<command>`
+- All checks: `scripts/check.ps1`
 
 ## Map
 
@@ -29,6 +30,7 @@
 ## Working Rules
 
 - Ask if the answer changes the result or if a wrong choice is hard to undo. Otherwise select the sensible default and name it.
+- If the request has a simpler solution, say so before you build the complex one.
 - Make the smallest change that fully solves the request. No feature, abstraction, or option that nobody asked for.
 - Touch only the lines that the request needs, and match the style of the file. Remove what your change made unused. Report other dead code, do not delete it.
 - For a bug, write a test that reproduces it first.
