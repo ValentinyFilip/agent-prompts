@@ -15,7 +15,7 @@ If this reminder is not in this session yet, show this one line: `💡 Spec: /mo
 
 1. Use the five grill points as input.
 2. If the scope is large, delegate broad code mapping to the `explorer` subagent. Keep the decisions yourself.
-3. Collect the facts from code and steering. If the feature reads or writes a database, also read the schema and sample data with `db-query` on a test or development database. Write each fact that you could not check as an assumption.
+3. Collect the facts from code and steering. If `.agent-local/` has a `*-research.md` file on the topic, read it first: `[user]` lines are decided, `[prop]` and `[open]` lines are not. If the feature reads or writes a database, also read the schema and sample data with `db-query` on a test or development database. Write each fact that you could not check as an assumption.
 4. Write `.specs/<feature>/requirements.md` from `references/requirements-ears.md`.
 5. Halt. Tell the user to inspect the file. Wait for explicit approval. Silence is not approval.
 

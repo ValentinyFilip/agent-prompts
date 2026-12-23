@@ -32,8 +32,8 @@ After a change of the setup or of the model, run `/doctor prompt-audit` and `cla
 
 ```text
 .claude-plugin/     plugin.json, marketplace.json (this repository is the marketplace and the plugin)
-skills/             the playbooks: grill, vibe, spec, tdd-task, steering-write, investigate, review, review-security,
-                    db-query, monitoring, release, memory-tidy, tasks, setup, and setup-project
+skills/             the playbooks: grill, vibe, spec, tdd-task, steering-write, investigate, research, review,
+                    review-security, db-query, monitoring, release, memory-tidy, tasks, setup, and setup-project
 agents/             reviewer, security-reviewer, explorer (read-only)
 hooks/              hooks.json and the scripts (agent-io.ps1: shared Claude Code / Antigravity I/O)
 user-config/        CLAUDE.md, rules/, permissions: the setup copies them to ~/.claude
