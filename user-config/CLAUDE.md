@@ -31,7 +31,7 @@ Reply in the language of the user's last message. Czech: invoke `controlled-czec
 
 ## Playbooks
 
-The playbooks and the agents are in the `playbooks` plugin: invoke `playbooks:<name>`, for example `playbooks:grill`.
+The playbooks and the agents are in the `friday` plugin: invoke `friday:<name>`, for example `friday:grill`.
 
 - `grill`: start of a task that changes files. Steering selection + 5-point check.
 - `spec`: new feature, migration, change across projects, or the user asks for spec. Halts after requirements, design, tasks.

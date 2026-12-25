@@ -64,18 +64,18 @@ function SkillLine($skill) { '{"type":"assistant","message":{"content":[{"type":
 $noSkill = Transcript 'none' (SkillLine 'simple-english')
 $grillOnly = Transcript 'grill' (SkillLine 'grill')
 $withVibe = Transcript 'vibe' ((SkillLine 'grill') + "`n" + (SkillLine 'vibe'))
-$scopedSpec = Transcript 'spec' (SkillLine 'playbooks:spec')
+$scopedSpec = Transcript 'spec' (SkillLine 'friday:spec')
 $mention = Transcript 'mention' '{"type":"user","message":{"content":"text mentions \"skill\":\"vibe\" only"}}'
 Run 'pre-tool-guard.ps1' 'block' 'Edit source, no playbook in transcript' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'block' 'Edit source, grill only' @{ tool_name = 'Edit'; transcript_path = $grillOnly; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'block' 'Edit source, escaped mention only' @{ tool_name = 'Edit'; transcript_path = $mention; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit source, grill + vibe' @{ tool_name = 'Edit'; transcript_path = $withVibe; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit source, scoped spec' @{ tool_name = 'Edit'; transcript_path = $scopedSpec; tool_input = @{ file_path = (P 'app/Ok.cs') } }
-$setupProject = Transcript 'setup-project' (SkillLine 'playbooks:setup-project')
+$setupProject = Transcript 'setup-project' (SkillLine 'friday:setup-project')
 Run 'pre-tool-guard.ps1' 'allow' 'Edit CLAUDE.md, setup-project' @{ tool_name = 'Edit'; transcript_path = $setupProject; tool_input = @{ file_path = (P 'CLAUDE.md') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Write ~/.agent-local/tasks.md, no playbook' @{ tool_name = 'Write'; transcript_path = $noSkill; tool_input = @{ file_path = 'C:/Users/u/.agent-local/tasks.md' } }
-$typed = Transcript 'typed' '{"type":"user","message":{"content":"<command-name>/playbooks:vibe</command-name>"}}'
-Run 'pre-tool-guard.ps1' 'allow' 'Edit source, user typed /playbooks:vibe' @{ tool_name = 'Edit'; transcript_path = $typed; tool_input = @{ file_path = (P 'app/Ok.cs') } }
+$typed = Transcript 'typed' '{"type":"user","message":{"content":"<command-name>/friday:vibe</command-name>"}}'
+Run 'pre-tool-guard.ps1' 'allow' 'Edit source, user typed /friday:vibe' @{ tool_name = 'Edit'; transcript_path = $typed; tool_input = @{ file_path = (P 'app/Ok.cs') } }
 Run 'pre-tool-guard.ps1' 'allow' 'Edit .agent-local, no playbook' @{ tool_name = 'Edit'; transcript_path = $noSkill; tool_input = @{ file_path = (P '.agent-local/activeContext.md') } }
 
 '## pre-tool-guard: playbook gate for shell writes'

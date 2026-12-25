@@ -1,4 +1,4 @@
-# Playbooks
+# Friday
 
 A Claude Code plugin: playbooks (skills), read-only review and explorer agents, and guard hooks. It also has a port for Google Antigravity and a skill for Claude Chat.
 
@@ -12,20 +12,20 @@ Requirements: Windows PowerShell 5.1 or later, Python 3.11 or later, and the ski
 
    ```text
    /plugin marketplace add git@gitlab.com:valentinyfilip-group/agent-prompts.git
-   /plugin install playbooks@agent-prompts
+   /plugin install friday@agent-prompts
    ```
 
-2. Start a new session and run `/playbooks:setup`. A plugin cannot load `CLAUDE.md`, `rules/`, or permissions, so this skill copies the files to `~/.claude` and proposes the permission rules.
+2. Start a new session and run `/friday:setup`. A plugin cannot load `CLAUDE.md`, `rules/`, or permissions, so this skill copies the files to `~/.claude` and proposes the permission rules.
 3. If `~/.claude` has the skills, agents, or hooks from the time before the plugin, remove them there and in `settings.json`. If you keep them, each hook runs two times. The setup lists them.
 4. Start a new session. The `BOOT:` line shows that the hooks run.
-5. In each repository, run `/playbooks:setup-project`. It creates `CLAUDE.md`, the project folders, and all other files from `templates/project/`, or updates an old `CLAUDE.md`. It never overwrites a file, and it tries the build on a clone first.
+5. In each repository, run `/friday:setup-project`. It creates `CLAUDE.md`, the project folders, and all other files from `templates/project/`, or updates an old `CLAUDE.md`. It never overwrites a file, and it tries the build on a clone first.
 
 After a change of the setup or of the model, run `/doctor prompt-audit` and `claude auto-mode critique`.
 
 ## Update
 
 - The plugin has no `version`, so each pushed commit is a new version. Run `/plugin marketplace update agent-prompts`, or turn on auto-update for the marketplace in `/plugin`. Git needs an SSH key that works without a prompt.
-- If an update changes `user-config/`, the `BOOT:` line tells you to run `/playbooks:setup`.
+- If an update changes `user-config/`, the `BOOT:` line tells you to run `/friday:setup`.
 - To try local changes, run `claude --plugin-dir <this repository>`.
 
 ## Layout

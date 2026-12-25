@@ -6,7 +6,7 @@
   "description": "Rule set for AI coding agents.",
   "plugins": [
     {
-      "name": "playbooks",
+      "name": "friday",
       "source": "./",
       "description": "Playbook skills, read-only review and explorer agents, and guard hooks: steering-driven work with approval gates."
     }

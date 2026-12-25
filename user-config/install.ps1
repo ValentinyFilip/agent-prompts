@@ -4,7 +4,7 @@ param([string]$ClaudeHome = $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_D
 $ErrorActionPreference = 'Stop'
 
 $files = @('CLAUDE.md') + @(Get-ChildItem "$PSScriptRoot/rules" -Filter *.md | ForEach-Object { "rules/$($_.Name)" })
-$backup = Join-Path $ClaudeHome ('backup-playbooks-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$backup = Join-Path $ClaudeHome ('backup-friday-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Force "$ClaudeHome/rules", "$backup/rules" | Out-Null
 foreach ($f in $files) {
     if (Test-Path "$ClaudeHome/$f") { Copy-Item "$ClaudeHome/$f" "$backup/$f" }

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Install or update the user-level files of the playbooks plugin (CLAUDE.md and rules/) in ~/.claude. Run it after the plugin install and when the BOOT line says that the rules differ.
+description: Install or update the user-level files of the friday plugin (CLAUDE.md and rules/) in ~/.claude. Run it after the plugin install and when the BOOT line says that the rules differ.
 disable-model-invocation: true
 ---
 
