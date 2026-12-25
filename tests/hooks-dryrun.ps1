@@ -14,6 +14,8 @@ Set-Content "$root/.agent-local/sessionProgress.md" "- [x] done item`n- [ ] open
 Set-Content "$root/app/app.csproj" '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Library</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>'
 Set-Content "$root/app/Ok.cs" 'namespace App; public static class Ok { public static int One() => 1; }'
 
+# Windows PowerShell 5.1 pipes ASCII to a native command by default. The hooks read UTF-8.
+$OutputEncoding = New-Object Text.UTF8Encoding $false
 $script:failed = 0
 function P($rel) { (Join-Path $root $rel).Replace('\', '/') }
 function Mark($name) { New-Item -ItemType File "$root/.agent-local/$name" -Force | Out-Null }
@@ -59,7 +61,7 @@ FileTool 'block' 'Edit tasks.md beyond a tick' 'Edit' @{ file_path = (P '.specs/
 FileTool 'block' 'Write approval marker' 'Write' @{ file_path = (P '.agent-local/approve-install') }
 
 '## pre-tool-guard: playbook gate'
-function Transcript($name, $line) { $p = "$root/t-$name.jsonl"; Set-Content $p $line; $p }
+function Transcript($name, $line) { $p = "$root/t-$name.jsonl"; Set-Content $p $line -Encoding UTF8; $p }
 function SkillLine($skill) { '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"' + $skill + '"}}]}}' }
 $noSkill = Transcript 'none' (SkillLine 'simple-english')
 $grillOnly = Transcript 'grill' (SkillLine 'grill')
